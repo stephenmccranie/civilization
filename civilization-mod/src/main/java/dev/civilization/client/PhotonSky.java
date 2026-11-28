@@ -17,8 +17,10 @@ import org.slf4j.LoggerFactory;
  * Photon draws the server's sky. Its cumulus coverage comes from {@code cloud_cover.glsl} and ground cloud shadows
  * from that layer alone, so the cloud a player sees shading them is the one the server shades them with. Its weather
  * is the server's ({@link #weather}), so its other cloud layers, haze, rainbows and shafts of light follow the
- * district's. Its mist and haze are measured from the land around the camera ({@link LandLevel}) where the pack
- * measures them from sea level. Other packs, and Photon files this does not recognise, pass through unchanged.
+ * district's. Its mist and haze are measured from the land around the camera, and it is underground wherever rock
+ * is overhead ({@link Land}), where the pack measures both from sea level. Where no light reaches it is dark: the
+ * glow the pack gives every place without sky light, and the grey of its underground air, are removed. Other packs,
+ * and Photon files this does not recognise, pass through unchanged.
  */
 public final class PhotonSky {
     private static final Logger LOG = LoggerFactory.getLogger("Civilization/PhotonSky");
@@ -31,12 +33,19 @@ public final class PhotonSky {
     private static final Pattern FOG_START = Pattern.compile(
             "const\\s+vec2\\s+air_fog_falloff_start\\s*=\\s*(vec2\\(AIR_FOG_RAYLEIGH_FALLOFF_START,\\s*AIR_FOG_MIE_FALLOFF_START\\))\\s*\\+\\s*SEA_LEVEL;");
     private static final String FOG_FALLOFF = "const vec2 add = -mul * air_fog_falloff_start;";
+    // Underground air dims what lies far off; the pack also has it glow grey.
+    private static final String CAVE_FOG = "const vec3 cave_fog_color = vec3(0.033);", DARK_FOG = "const vec3 cave_fog_color = vec3(0.0);";
+    private static final Pattern CAVE_GLOW = Pattern.compile("lighting\\s*\\+=\\s*0\\.15\\s*\\*\\s*CAVE_LIGHTING_I[^;]*;");
+    // Photon's own measure of how far underground the camera is, which every file that reads it declares for itself.
+    private static final String CAVE = "biome_cave";
     private static final String FIELD = read();
     /** The pack files the sky comes from, by the end of their path, each with its rewrite: null for a shape it does not recognise. */
     private static final Map<String, UnaryOperator<String>> REWRITES = Map.of(
             "/include/sky/clouds/coverage_map.glsl", PhotonSky::coverage,
             "/include/lighting/cloud_shadows.glsl", source -> source.contains(SHADOW) ? source.replace(SHADOW, CUMULUS_SHADOW) : null,
             "/include/weather/core.glsl", PhotonSky::serverWeather,
+            "/include/lighting/diffuse_lighting.glsl", PhotonSky::dark,
+            "/include/fog/simple_fog.glsl", source -> source.contains(CAVE_FOG) ? source.replace(CAVE_FOG, DARK_FOG) : null,
             "/include/fog/overworld/constants.glsl", PhotonSky::fogLevels,
             "/include/fog/overworld/raymarched.glsl", PhotonSky::fogFromLand,
             "/include/fog/overworld/analytic.glsl", PhotonSky::fogFromLand,
@@ -59,19 +68,21 @@ public final class PhotonSky {
         for (var file : REWRITES.entrySet()) {
             if (!path.endsWith(file.getKey())) continue;
             String rewritten = file.getValue().apply(source);
-            if (rewritten == null) {
-                LOG.warn("Shared sky incomplete: {} does not have the expected Photon v1.3b shape; the pack draws its own there", path);
-                return source;
+            if (rewritten == null) LOG.warn("Shared sky incomplete: {} does not have the expected Photon v1.3b shape; the pack draws its own there", path);
+            else {
+                patched.add(file.getKey());
+                source = rewritten;
             }
-            patched.add(file.getKey());
-            return rewritten;
         }
-        return source;
+        if (!source.contains(CAVE)) return source;
+        patched.add(CAVE);
+        return source.replace(CAVE, "civilizationCave");
     }
 
-    /** The sky's pack files not rewritten so far; Photon draws the server's sky once there are none. */
+    /** What of the sky Photon has not been given so far, by pack file or by the name it reads; it draws the server's sky once there is none. */
     public static Set<String> missing() {
         var missing = new TreeSet<>(REWRITES.keySet());
+        missing.add(CAVE);
         missing.removeAll(patched);
         return missing;
     }
@@ -102,6 +113,11 @@ public final class PhotonSky {
                 + "uniform vec3 civilizationWeather; // temperature, humidity and wind, each from 0 to 1\n"
                 + "Weather get_weather() { return Weather(civilizationWeather.x, civilizationWeather.y, civilizationWeather.z); }\n"
                 + "Weather civilization_photon_weather()" + source.substring(match.end());
+    }
+
+    private static String dark(String source) {
+        var glow = CAVE_GLOW.matcher(source);
+        return glow.find() ? glow.replaceFirst("") : null;
     }
 
     // The fog volume keeps its depth and its falloff; only the level they are measured from moves.

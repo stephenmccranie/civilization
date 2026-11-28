@@ -33,6 +33,18 @@ class PhotonSkyTest {
         for(String file:new String[]{"/shaders/include/fog/overworld/raymarched.glsl","/shaders/include/fog/overworld/analytic.glsl","/shaders/include/fog/lpv_fog.glsl"})
             assertEquals("    const vec2 mul = -rcp(air_fog_falloff_half_life);\n    vec2 add = -mul * air_fog_falloff_start;\n    density *= linear_step(air_fog_volume_bottom, civilizationLand, world_pos.y);\n",PhotonSky.patch(file,density),file);
     }
+    @Test void undergroundIsRockOverheadWhereverPhotonAsks(){
+        String program="uniform float biome_cave;\nfloat fade = 1.0 - biome_cave;\n";
+        assertEquals("uniform float civilizationCave;\nfloat fade = 1.0 - civilizationCave;\n",PhotonSky.patch("/shaders/program/d4_deferred_shading.fsh",program));
+        assertFalse(PhotonSky.missing().contains("biome_cave"));
+    }
+    @Test void nothingGlowsWhereNoLightReaches(){
+        String source="    lighting += material.emission * emission_scale;\n    lighting += 0.15 * CAVE_LIGHTING_I * directional_lighting * ao *\n        (1.0 - light_levels.y * light_levels.y) * (1.0 - 0.7 * darknessFactor);\n    lighting += nightVision * night_vision_scale * directional_lighting * ao;\n";
+        assertEquals("    lighting += material.emission * emission_scale;\n    \n    lighting += nightVision * night_vision_scale * directional_lighting * ao;\n",PhotonSky.patch("/shaders/include/lighting/diffuse_lighting.glsl",source));
+    }
+    @Test void undergroundAirIsDarkNotGrey(){
+        assertEquals("const vec3 cave_fog_color = vec3(0.0);\nfloat fog;\n",PhotonSky.patch("/shaders/include/fog/simple_fog.glsl","const vec3 cave_fog_color = vec3(0.033);\nfloat fog;\n"));
+    }
     @Test void otherFilesAndUnrecognisedShapesPassUnchanged(){
         String other="float clouds_cumulus_local_coverage(vec2 pos) { return 1.0; }";
         assertSame(other,PhotonSky.patch("/shaders/include/sky/clouds/cumulus.glsl",other));

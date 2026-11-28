@@ -8,6 +8,14 @@ A full Overworld day/night cycle lasts **60 real minutes at 20 TPS**, with vanil
 
 The default is applied once per world without changing the current time; the `civilization_world_defaults` saved-data marker prevents reapplying it, and explicit NeoForge clock settings are respected. NeoForge saves and synchronizes the rate. Inspect it with `/neoforge day`, change it with `/neoforge day length set 60`, and restore vanilla's 20 minutes with `/neoforge day length set default`.
 
+### Darkness
+
+Where no light reaches it is black: a cave, mine or sealed room shows nothing until a torch, lantern or other light is placed, held or dropped there. Light levels, mob spawning and what each source lights are vanilla's; only what an unlit place looks like changes.
+
+- **With Photon**, the glow the pack gives every place without sky light is removed, and its underground air no longer shows grey in the distance. A held torch lights the rock around the player through the pack's handheld light.
+- **Without shaders**, vanilla's slight lift of every light level toward grey is removed, so the Brightness setting cannot make an unlit place visible; it still brightens whatever a light reaches. LambDynamicLights lights the surroundings of held and dropped sources.
+- Night vision works as in vanilla. Other shader packs keep their own minimum light.
+
 ## Calories
 
 One server-owned calorie reserve replaces vanilla hunger, saturation and exhaustion. Defaults:
