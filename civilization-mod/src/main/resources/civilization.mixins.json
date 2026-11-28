@@ -19,6 +19,7 @@
     "SharedEnchantingMenuMixin",
     "SharedTableRemovalMixin",
     "ServerPlayerMixin",
+    "LogoutBodyMixin",
     "ServerPlaceRecipeMixin",
     "LatencyPongMixin",
     "CakeMixin",

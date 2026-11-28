@@ -25,7 +25,8 @@ public final class SafeZone {
     }
     private static final Map<UUID, Standing> SHOWN = new HashMap<>();
 
-    public static boolean marked(Player player, long now) { return now < player.getPersistentData().getLong(MARKED_UNTIL); }
+    public static long markedUntil(Player player) { return player.getPersistentData().getLong(MARKED_UNTIL); }
+    public static boolean marked(Player player, long now) { return now < markedUntil(player); }
     public static void mark(Player player, long now) { player.getPersistentData().putLong(MARKED_UNTIL, now + MARK_MILLIS); }
     public static boolean frontier(Player player, long now) {
         return marked(player, now) || CivicAccess.claim(player.level(), player.blockPosition()) == null;

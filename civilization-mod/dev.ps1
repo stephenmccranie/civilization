@@ -24,7 +24,7 @@ $sableUrl = "https://cdn.modrinth.com/data/T9PomCSv/versions/U678xqle/$sableJarN
 $sableSha512 = 'bf3d8c87bcc5efb99afffd50305fc978086ed48a63e106816e3a8a3901f8052f4480ea527dbd7d4003f7775ed4d020529098034f4e307aefac9cc42df2b4c19a'
 # Phases each fixture runs against one fresh world; -Phase runs a single phase instead (thermal: physics, manual).
 $fixturePhases = @{ boat = 'seed', 'reload'; airship = 'seed', 'reload'; coal = 'seed', 'reload'; lootbag = 'seed', 'reload'; thermal = 'check', 'reload' }
-$peerScenes = 'gladiator', 'weather'
+$peerScenes = 'gladiator', 'logout', 'weather'
 
 function Invoke-Gradle([string[]]$Arguments, [string]$Log) {
     # Gradle and javac report warnings on stderr; only the exit code decides success.

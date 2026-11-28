@@ -41,6 +41,7 @@ public final class PreviewVisualCheck {
             throw new IllegalStateException("Visual client must stay hidden, unfocused, silent and unable to grab the mouse");
         if(CHECK.equals("weather-peer")){WeatherVisualCheck.peer(mc);return;}
         if(CHECK.equals("gladiator-peer")){ArenaVisualCheck.peer(mc);return;}
+        if(CHECK.equals("logout-peer")){LogoutBodyVisualCheck.peer(mc);return;}
         if(CHECK.equals("perf")){PerfBenchmark.tick(mc);return;}
         if (!opened && mc.screen instanceof TitleScreen) {
             opened = true;
@@ -57,6 +58,7 @@ public final class PreviewVisualCheck {
         if(CHECK.equals("pallet")){PalletVisualCheck.tick(mc);return;}
         if(CHECK.equals("backpack")){BackpackVisualCheck.tick(mc);return;}
         if(CHECK.equals("lootbags")){LootBagVisualCheck.tick(mc);return;}
+        if(CHECK.equals("logout")){LogoutBodyVisualCheck.tick(mc);return;}
         if(CHECK.equals("gladiator")){ArenaVisualCheck.tick(mc);return;}
         if(CHECK.equals("uranium")){UraniumVisualCheck.tick(mc);return;}
         if(CHECK.equals("derrick-guide")){DerrickGuideVisualCheck.tick(mc);return;}

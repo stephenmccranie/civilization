@@ -73,6 +73,7 @@ GameTest templates must contain their whole fixture: the suite places tests in a
 | `airship` | Airship assembly, flight controls and rider retention |
 | `weather` | Two clients: local rain beside a dry neighbouring district |
 | `gladiator` | Two clients: arena menus, stakes, knockout and winnings |
+| `logout` | Two clients: a body left on the frontier is struck, taken back over by its owner, then killed for its bag; a last body is left for the server to end after half a minute |
 
 `weather` and `gladiator` start a second hidden client in `runs/peer` that joins once the host writes `runs/peer/ready.txt`. An unknown scene name fails the run.
 
