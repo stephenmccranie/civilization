@@ -72,7 +72,7 @@ public final class Civilization {
         AirshipContent.register(modBus);
         modBus.addListener(BoatPayload::register);
         CivilizationCreativeTab.register(modBus);
-        modBus.addListener(VanillaRetirement::creative);
+        VanillaRetirement.register(modBus);
         modBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, MaterialRules::components);
         new CalorieSystem();
         new EnergyLog();

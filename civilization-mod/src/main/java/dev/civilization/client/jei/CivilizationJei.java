@@ -44,7 +44,7 @@ public final class CivilizationJei implements IModPlugin {
         manager.hideRecipes(mezz.jei.api.constants.RecipeTypes.GRINDSTONE,manager.createRecipeLookup(mezz.jei.api.constants.RecipeTypes.GRINDSTONE).get()
                 .filter(r->r.getTopInputs().stream().anyMatch(WorkshopJobs::gated)&&r.getBottomInputs().stream().anyMatch(s->!s.isEmpty())).toList());
         value.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK,List.of(FarmingContent.MINERAL_BLEND.toStack()));
-        value.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK,VanillaRetirement.ITEMS.stream().map(ItemStack::new).toList());
+        value.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK,VanillaRetirement.stacks());
     }
     @Override public void onRuntimeUnavailable(){runtime=null;}
     @Override public void registerItemSubtypes(ISubtypeRegistration r){
