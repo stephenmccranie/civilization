@@ -16,8 +16,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /** Safety is a place: a player counts as on the frontier outside protecting claims, and everywhere while marked. */
 @EventBusSubscriber(modid = "civilization")
 public final class SafeZone {
-    public static final long MARK_MILLIS = 5 * 60000L;
-    private static final String MARKED_UNTIL = "civilization_marked_until";
+    public static final long MARK_MILLIS = 5 * 60000L, WOUND_MILLIS = 30000L;
+    private static final String MARKED_UNTIL = "civilization_marked_until", WOUNDED_UNTIL = "civilization_wounded_until";
     private enum Standing {
         SAFE("Safe zone"), FRONTIER("Frontier"), MARKED("Marked for 5 minutes: claims will not protect you");
         final String text;
@@ -28,6 +28,8 @@ public final class SafeZone {
     public static long markedUntil(Player player) { return player.getPersistentData().getLong(MARKED_UNTIL); }
     public static boolean marked(Player player, long now) { return now < markedUntil(player); }
     public static void mark(Player player, long now) { player.getPersistentData().putLong(MARKED_UNTIL, now + MARK_MILLIS); }
+    /** True while a wound from another player is fresh; natural healing waits for it. */
+    public static boolean wounded(Player player, long now) { return now < player.getPersistentData().getLong(WOUNDED_UNTIL); }
     public static boolean frontier(Player player, long now) {
         return marked(player, now) || CivicAccess.claim(player.level(), player.blockPosition()) == null;
     }
@@ -45,7 +47,9 @@ public final class SafeZone {
     @SubscribeEvent public static void hurt(LivingDamageEvent.Post e) {
         if (e.getNewDamage() <= 0 || !(e.getEntity() instanceof ServerPlayer victim) || !(e.getSource().getEntity() instanceof ServerPlayer attacker)
                 || attacker == victim || ArenaService.opposed(ArenaData.get(victim.server), attacker, victim)) return;
-        mark(attacker, System.currentTimeMillis());
+        long now = System.currentTimeMillis();
+        mark(attacker, now);
+        victim.getPersistentData().putLong(WOUNDED_UNTIL, now + WOUND_MILLIS);
     }
     @SubscribeEvent public static void tick(ServerTickEvent.Post e) {
         if (e.getServer().getTickCount() % 20 != 0) return;

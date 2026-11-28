@@ -41,7 +41,7 @@ One server-owned calorie reserve replaces vanilla hunger, saturation and exhaust
 - **Sleep** charges `sleepKcalPerGameHour` on waking, for in-game time in bed including hours skipped when the night passes. There is no idle or offline drain.
 - **Discounts:** [thermal comfort](heat.md#comfort-and-cold) and [cooked meals](cooking.md#meal-benefit) reduce labor and travel costs.
 - **Depletion:** at zero, basic actions continue without debt, mining runs at 25% speed, sprinting and natural healing stop, and starvation alone stops at three hearts; other damage remains dangerous. Eating up to 200 kcal clears depletion. The reserve and depletion persist through death, dimension changes and relog.
-- **Healing** needs enough calories, no depletion and the `naturalRegeneration` game rule. Magical healing keeps its effects, saturation grants no energy, and Peaceful does not refill food or health.
+- **Healing** needs enough calories, no depletion and the `naturalRegeneration` game rule, and stops for 30 seconds after another player's hit takes health; harm from anything else does not pause it. Magical healing keeps its effects, saturation grants no energy, and Peaceful does not refill food or health.
 - Creative, Spectator and invulnerable players pay nothing.
 
 **Emergency foraging:** empty both hands, crouch-right-click eligible natural ground and stay still and crouched for 10 seconds to receive a 25-kcal Foraged Morsel. Moving, changing equipment or any interruption cancels. Foraging is recovery, not efficient provisioning.

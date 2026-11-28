@@ -168,7 +168,7 @@ public final class CalorieFoodData extends FoodData {
             if (hunger != null) spendOther(player, CalorieConfig.HUNGER.get() * (hunger.getAmplifier() + 1.0) / 20.0, "hunger_effect");
             double healCost = CalorieConfig.HEAL.get();
             if (!isDepleted() && player.isHurt() && reserve.canAfford(healCost)
-                    && player.level().getGameRules().getBoolean(GameRules.RULE_NATURAL_REGENERATION)) {
+                    && player.level().getGameRules().getBoolean(GameRules.RULE_NATURAL_REGENERATION) && !SafeZone.wounded(player, System.currentTimeMillis())) {
                 if (++healingTicks >= 80) {
                     float before = player.getHealth();
                     player.heal(1);

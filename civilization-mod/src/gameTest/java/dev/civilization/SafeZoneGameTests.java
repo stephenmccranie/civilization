@@ -60,6 +60,18 @@ public final class SafeZoneGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty") public static void aPlayersHitStopsNaturalHealingForHalfAMinute(GameTestHelper h) {
+        var at = h.absolutePos(new BlockPos(1, 2, 1)); var attacker = player(h, "attacker", at); var victim = player(h, "victim", at.offset(1, 0, 0)); var faller = player(h, "faller", at.offset(2, 0, 0));
+        long now = System.currentTimeMillis();
+        h.assertTrue(hit(attacker, victim), "The hit lands on the frontier");
+        faller.hurt(faller.damageSources().generic(), 4);
+        for (var p : java.util.List.of(victim, faller)) { var food = CalorieFoodData.of(p); food.reserve().set(1000); for (int i = 0; i < 80; i++) food.tick(p); }
+        h.assertTrue(victim.getHealth() == victim.getMaxHealth() - 4 && SafeZone.wounded(victim, now), "A player hurt by another does not heal while the wound is fresh, but has " + victim.getHealth());
+        h.assertTrue(faller.getHealth() == faller.getMaxHealth() - 3, "Harm from anything else leaves natural healing running, but left " + faller.getHealth());
+        h.assertTrue(!SafeZone.wounded(victim, now + SafeZone.WOUND_MILLIS + 1000) && !SafeZone.wounded(attacker, now), "The wound lasts half a minute and is the victim's alone");
+        h.succeed();
+    }
+
     @GameTest(template = "empty") public static void hitsLandOnlyWithBothPlayersOnTheFrontier(GameTestHelper h) {
         var d = CivicData.get(h.getLevel().getServer()); var pos = new BlockPos(230000, 64, 200000); var outside = pos.offset(40, 0, 0);
         var owner = player(h, "owner", pos); var visitor = player(h, "visitor", pos.offset(2, 0, 0)); var rider = player(h, "rider", outside);
@@ -69,7 +81,7 @@ public final class SafeZoneGameTests {
             h.assertTrue(!hit(rider, visitor), "No hit lands into a claim");
             h.assertTrue(!hit(owner, rider), "No hit lands out of a claim");
             var bullet = new PatersonBullet(FirearmContent.BULLET.get(), h.getLevel());
-            visitor.invulnerableTime = 0; visitor.hurt(visitor.damageSources().thrown(bullet, rider), 8);
+            visitor.invulnerableTime = 0; visitor.hurt(bullet.source(rider), 8);
             h.assertTrue(visitor.getHealth() == visitor.getMaxHealth(), "A bullet obeys the same rule");
             long now = System.currentTimeMillis();
             h.assertTrue(!SafeZone.marked(owner, now) && !SafeZone.marked(rider, now), "A refused hit marks nobody");
