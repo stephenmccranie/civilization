@@ -67,7 +67,7 @@ GameTest templates must contain their whole fixture: the suite places tests in a
 | `canisters` | All four canisters in frames, inventory and hand |
 | `cloth`, `sulfur`, `parts`, `supplies`, `foods`, `manufactured`, `components`, `tools`, `minerals`, `buckets` | Item art in frames, inventory slots and hand |
 | `paterson` | Paterson revolver input, reload, hammer and recoil |
-| `boat` | Freeform building onto a launched hull; the helm at rest, its wheel turned to port and starboard and its telegraph in each engine order by real keys; the boat under way from the pilot's view, steering, and its turned wheel from the deck; reverse and neutral; the helm carried in the Hand with its placement preview and icon, in the inventory, in third person and placed by a real click |
+| `boat` | Freeform building onto a launched hull; the helm at rest, its wheel turned to port and starboard and its telegraph in each engine order by real keys; the boat under way from the pilot's view, steering, and its turned wheel from the deck; running on in fast with its bow wave from off the bow and its wake from astern, then the wake lying behind it once stopped; reverse and neutral; fails if the hull lays foam at rest or none under way; the helm carried in the Hand with its placement preview and icon, in the inventory, in third person and placed by a real click |
 | `airship` | Airship assembly, flight controls and rider retention |
 | `weather` | Two clients: local rain beside a dry neighbouring district |
 | `gladiator` | Two clients: arena menus, stakes, knockout and winnings |

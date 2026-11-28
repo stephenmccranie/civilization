@@ -73,6 +73,7 @@ final class BoatVisualCheck {
             p.setGameMode(GameType.SURVIVAL);p.teleportTo(server.overworld(),at.x,at.y,at.z,java.util.Set.of(),180,18);
             engine.enabled=true;engine.warmup=100;start=new Vector3d(boat.logicalPose().position());
         });}
+        if(ticks==261)wake("A hull at rest lays no foam",0,0);
         if(ticks==330)shot(mc,"boat-underway-pilot");
         if(ticks==331)mc.options.keyRight.setDown(true);
         if(ticks==355){shows(server,"Steering under way",3,2);shot(mc,"boat-underway-steering");}
@@ -81,8 +82,13 @@ final class BoatVisualCheck {
         if(ticks==382)check(server,()->{double moved=boat.logicalPose().position().distance(start);if(moved<20)throw new IllegalStateException("Boat failed to travel under physical engine: "+moved+" fuel="+engine.fuel.getFluidAmount());System.out.println("BOAT_MOVEMENT_PASS distance="+moved+" mass="+boat.getMassTracker().getMass());});
         if(ticks==383){mc.options.keyRight.setDown(false);mc.options.keyShift.setDown(true);}
         if(ticks==388)mc.options.keyShift.setDown(false);
+        // Left in fast with nobody at the helm, the hull runs on: its bow wave from off the starboard bow, then its wake from astern.
+        if(ticks==392){mc.options.hideGui=true;check(server,()->{var p=player(server);p.setGameMode(GameType.SPECTATOR);camera(p,8,3,-10,.5,0,-2);});}
+        if(ticks==396)shot(mc,"boat-bow-wave");
+        if(ticks==398)check(server,()->camera(player(server),.5,8,20,.5,0,2));
+        if(ticks==402)shot(mc,"boat-wake-underway");
         if(ticks==440){shows(server,"Helm left in fast",3,1);check(server,()->{
-            var p=player(server);
+            var p=player(server);var wheel=boat.logicalPose().transformPosition(Vec3.atCenterOf(BoatSystem.helm(boat)));p.teleportTo(server.overworld(),wheel.x,wheel.y,wheel.z,java.util.Set.of(),0,0);
             if(engine.fuel.getFluidAmount()>=2000||engine.oil.getFluidAmount()>=1000)throw new IllegalStateException("Physical engine products not consumed");
             if(Math.abs(boat.logicalPose().orientation().y())<.01)throw new IllegalStateException("Steering failed");
             BoatSystem.use(server.overworld(),BoatSystem.helm(boat),p,InteractionHand.MAIN_HAND);BoatSystem.input(p,-1,0,false);BoatSystem.input(p,-1,0,false);BoatSystem.input(p,0,0,true);
@@ -90,6 +96,11 @@ final class BoatVisualCheck {
             System.out.println("BOAT_ENGINE_CARGO_PASS fuel="+engine.fuel.getFluidAmount()+" oil="+engine.oil.getFluidAmount()+" engines="+BoatSystem.engines(boat).size());
             p.setGameMode(GameType.SPECTATOR);camera(p,6,5,12,.9,.9,2);
         });}
+        // The wake lying astern of the hull just brought to rest, from above and behind.
+        if(ticks==441)wake("A hull under way lays foam ahead and astern",100,Integer.MAX_VALUE);
+        if(ticks==442)check(server,()->camera(player(server),.5,9,24,.5,0,6));
+        if(ticks==452)shot(mc,"boat-wake");
+        if(ticks==453)check(server,()->camera(player(server),6,5,12,.9,.9,2));
         if(ticks==460)shot(mc,"boat-overview");
         if(ticks==465)check(server,()->camera(player(server),3.5,3,6.5,.9,.9,1.5));
         if(ticks==480){shot(mc,"boat");System.out.println("BOAT VISUAL VERIFIED");}
@@ -127,6 +138,7 @@ final class BoatVisualCheck {
         if(ticks==734)shot(mc,"boat-helm-placed");
         if(ticks>740)mc.stop();
     }
+    private static void wake(String rule,int least,int most){int laid=dev.civilization.client.HullWake.laid();if(laid<least||laid>most)throw new IllegalStateException(rule+": "+laid+" patches laid");}
     private static ServerPlayer player(MinecraftServer server){return server.getPlayerList().getPlayers().getFirst();}
     private static void check(MinecraftServer server,Runnable step){server.execute(()->{try{step.run();}catch(Throwable t){failure=t;}});}
     private static void shot(Minecraft mc,String name){Screenshot.grab(mc.gameDirectory,name+".png",mc.getMainRenderTarget(),m->System.out.println(m.getString()));}

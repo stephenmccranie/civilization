@@ -27,7 +27,7 @@ final class RiverVisualCheck {
             new Shot("exit-still",-18.5,Y+7,BEND+.5,0,90,false,3),
             new Shot("rapids-still",DROP+.5,Y+3,BEND-HALF-3,0,30,false,8),
             new Shot("low-still",BEND+.5,Y+3,-REACH-3,0,20,false,16)};
-    private static int ticks;
+    private static int ticks,laid;
     private static void require(boolean ok,String message){if(!ok)throw new IllegalStateException(message);}
     /** Distance across from the channel's centreline. */
     private static double across(double x,double z){
@@ -87,7 +87,9 @@ final class RiverVisualCheck {
         if(at==0){PhotonRivers.accept(mc.level,s.lines?new float[][]{line()}:new float[0][]);view(mc,s);}
         int frame=(at-SETTLE)/2;
         if(at>=SETTLE&&at%2==0&&frame<s.frames)grab(mc,"rivers-"+s.name+"-"+frame+".png");
-        int foam=dev.civilization.client.RiverDrift.afloat();
-        if(at==STEP-1)require(s.lines?foam>30:foam==0,(s.lines?"Foam drifts on the running river":"No foam lies on water that has no current")+": "+foam+" patches afloat in "+s.name);
+        // Running water grows foam; water with no current grows none, though foam already afloat lives out its life
+        if(at==0)laid=dev.civilization.client.RiverDrift.laid();
+        if(at==STEP-1){int afloat=dev.civilization.client.Foam.afloat(),grown=dev.civilization.client.RiverDrift.laid()-laid;
+            require(s.lines?afloat>30&&grown>30:grown==0,(s.lines?"Foam drifts on the running river":"No foam is laid on water that has no current")+": "+grown+" patches laid and "+afloat+" afloat in "+s.name);}
     }
 }

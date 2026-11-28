@@ -30,6 +30,12 @@ On a Terrain Diffusion world a river's water runs downstream at **2 blocks/s** i
 
 A vessel reads the current at its Helm from the river lines within 192 blocks of it, read again off the server thread every 64 blocks it travels; until the first lines arrive its water is still, and nothing is saved. Rowed boats, swimmers, dropped items and everything else afloat do not feel the current, and rapids run no faster than the rest of the river.
 
+### Bow wave and wake
+
+Any vessel afloat stirs foam along its waterline, from each edge's motion through the water. An edge driven into the water spills foam out past the hull's nearer side, carried along a little way and thrown clear, and throws spray from 5 blocks/s; an edge drawn away leaves foam churned behind it, thicker with speed, that spreads from the hull's corners and dissolves over five to seven seconds. Nothing shows below 1 block/s. The same rule makes the bow wave and the wake astern, both the other way round in reverse, the wash of a turning hull's quarter, and a small wave on the upstream side of a vessel anchored in a [current](#river-current), whose foam the river then carries off.
+
+It is the client's own, drawn with any shader pack or none for vessels within 96 blocks of the camera, and is the [same foam](geography.md#weather) that drifts on rivers. A hull's waterline is read from its blocks every two seconds, so building on a vessel changes its wake; a vessel whose waterline layer spans more than 65,536 blocks makes none. Each tick tries 24 points of the waterline, halved at Particles: Decreased and none at Minimal, which bounds one hull's foam whatever its size.
+
 ### Physics and custody
 
 A water-surface spring, upright stabilization and drag give simple handling. Without water below there is no buoyant support. Shore contact uses Sable collision. Propulsion pauses if surrounding chunks are not loaded; boat code never force-loads.
