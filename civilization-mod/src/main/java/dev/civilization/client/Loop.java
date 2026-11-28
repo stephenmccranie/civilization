@@ -17,25 +17,27 @@ final class Loop extends AbstractTickableSoundInstance {
     private float target;
     private boolean sustained = true;
 
-    private Loop(SoundEvent sound, SoundSource source) {
+    private Loop(SoundEvent sound, SoundSource source, Attenuation attenuation) {
         super(sound, source, RandomSource.create());
+        this.attenuation = attenuation;
         looping = true;
         delay = 0;
         volume = 0;
     }
 
     /**
-     * Keeps a loop of this sound up for this tick, starting one when none is sounding and it is wanted. Returns the
-     * loop to hand back next tick: null while there is none.
+     * Keeps a loop of this sound up for this tick, starting one when none is sounding and it is wanted: fading with
+     * its distance from the listener as the game fades sounds, or, with no attenuation, heard at its level from
+     * wherever it is. Returns the loop to hand back next tick: null while there is none.
      */
-    static Loop sustain(Loop loop, SoundEvent sound, SoundSource source, float level, float pitch, Vec3 at) {
+    static Loop sustain(Loop loop, SoundEvent sound, SoundSource source, Attenuation attenuation, float level, float pitch, Vec3 at) {
         var sounds = Minecraft.getInstance().getSoundManager();
         boolean sounding = loop != null && sounds.isActive(loop);
         if (!sounding) {
             // Nothing is started that the player's own volume for all sounds, or for this kind, would not let play
             var options = Minecraft.getInstance().options;
             if (level == 0 || options.getSoundSourceVolume(SoundSource.MASTER) == 0 || options.getSoundSourceVolume(source) == 0) return null;
-            loop = new Loop(sound, source);
+            loop = new Loop(sound, source, attenuation);
         }
         loop.target = level;
         loop.pitch = pitch;

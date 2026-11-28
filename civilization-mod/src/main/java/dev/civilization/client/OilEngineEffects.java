@@ -3,6 +3,7 @@ package dev.civilization.client;
 import dev.civilization.OilEngineContent;
 import dev.civilization.OilEngineEntity;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -43,8 +44,8 @@ public final class OilEngineEffects {
             var stack = engine.point(16, 48, 54);
             boolean heard = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(stack) < EARSHOT * EARSHOT;
             // The blowlamp eases out over the kick and catch rather than cutting off
-            blowlamp = Loop.sustain(blowlamp, OilEngineContent.BLOWLAMP.get(), SoundSource.BLOCKS, heard && engine.lit() ? 1 : 0, 1, engine.point(7, 40.5, 30.5));
-            bed = Loop.sustain(bed, OilEngineContent.BED.get(), SoundSource.BLOCKS, heard ? (float) rhythm.speed : 0, 1, engine.point(16, 20, 32));
+            blowlamp = Loop.sustain(blowlamp, OilEngineContent.BLOWLAMP.get(), SoundSource.BLOCKS, SoundInstance.Attenuation.LINEAR, heard && engine.lit() ? 1 : 0, 1, engine.point(7, 40.5, 30.5));
+            bed = Loop.sustain(bed, OilEngineContent.BED.get(), SoundSource.BLOCKS, SoundInstance.Attenuation.LINEAR, heard ? (float) rhythm.speed : 0, 1, engine.point(16, 20, 32));
             if (beat == EngineRhythm.Beat.KICK) {
                 if (heard) play(level, OilEngineContent.KICK.get(), engine.point(16, 14, 57.5), 1, 1);
                 puff(level, stack, 3, 10);
