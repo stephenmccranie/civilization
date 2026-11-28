@@ -3,7 +3,6 @@ package dev.civilization.client;
 import dev.civilization.OilEngineContent;
 import dev.civilization.OilEngineEntity;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -43,8 +42,9 @@ public final class OilEngineEffects {
             var level = engine.getLevel();
             var stack = engine.point(16, 48, 54);
             boolean heard = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(stack) < EARSHOT * EARSHOT;
-            blowlamp = sustain(blowlamp, OilEngineContent.BLOWLAMP.get(), heard && engine.lit() ? 1 : 0, engine.point(7, 40.5, 30.5));
-            bed = sustain(bed, OilEngineContent.BED.get(), heard ? (float) rhythm.speed : 0, engine.point(16, 20, 32));
+            // The blowlamp eases out over the kick and catch rather than cutting off
+            blowlamp = Loop.sustain(blowlamp, OilEngineContent.BLOWLAMP.get(), SoundSource.BLOCKS, heard && engine.lit() ? 1 : 0, 1, engine.point(7, 40.5, 30.5));
+            bed = Loop.sustain(bed, OilEngineContent.BED.get(), SoundSource.BLOCKS, heard ? (float) rhythm.speed : 0, 1, engine.point(16, 20, 32));
             if (beat == EngineRhythm.Beat.KICK) {
                 if (heard) play(level, OilEngineContent.KICK.get(), engine.point(16, 14, 57.5), 1, 1);
                 puff(level, stack, 3, 10);
@@ -67,38 +67,6 @@ public final class OilEngineEffects {
 
         private void play(Level level, SoundEvent sound, Vec3 at, float volume, float pitch) {
             level.playLocalSound(at.x, at.y, at.z, sound, SoundSource.BLOCKS, volume, pitch, false);
-        }
-
-        /** Keeps a loop sounding at `level` for this tick, starting a new one when it has stopped and is wanted again. */
-        private Loop sustain(Loop loop, SoundEvent sound, float level, Vec3 at) {
-            if (loop != null && !loop.isStopped()) { loop.target = level; loop.sustained = true; return loop; }
-            if (level == 0) return null;
-            loop = new Loop(sound, at);
-            loop.target = level;
-            Minecraft.getInstance().getSoundManager().play(loop);
-            return loop;
-        }
-    }
-
-    /** A steady bed at one point of the engine that eases toward its target level over about a second, so the blowlamp
-     *  overlaps the kick and catch, and ends once it falls silent or its engine stops ticking: broken, unloaded or
-     *  left behind in another world. */
-    private static final class Loop extends AbstractTickableSoundInstance {
-        float target;
-        boolean sustained = true;
-
-        Loop(SoundEvent sound, Vec3 at) {
-            super(sound, SoundSource.BLOCKS, RandomSource.create());
-            looping = true; delay = 0; volume = 0; x = at.x; y = at.y; z = at.z;
-        }
-
-        @Override public boolean canStartSilent() { return true; }
-
-        @Override public void tick() {
-            if (!sustained) { stop(); return; }
-            sustained = false;
-            volume += (target - volume) * .05f;
-            if (target == 0 && volume < .01f) stop();
         }
     }
 }

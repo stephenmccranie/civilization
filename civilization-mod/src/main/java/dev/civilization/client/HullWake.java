@@ -11,7 +11,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -23,7 +26,8 @@ import org.joml.Vector3d;
  * out past the hull's nearer side and, driven hard, throws spray; an edge drawn away from the water leaves foam
  * churned behind it, spreading from the hull's corners. What counts is each edge's motion through the water, so the same rule makes the wave at
  * the bow, the wake astern, both the other way round in reverse, the wash of a turning hull's quarter, and the small
- * wave on the upstream side of a vessel anchored in a current. Any vessel afloat makes them, whatever built it.
+ * wave on the upstream side of a vessel anchored in a current. The whole hull's motion through the water is heard as
+ * its wash, louder and brighter the faster it goes. Any vessel afloat makes them, whatever built it.
  */
 @EventBusSubscriber(modid = "civilization", value = Dist.CLIENT)
 public final class HullWake {
@@ -40,16 +44,25 @@ public final class HullWake {
     private static final int STANDS = 40;
     /** The widest waterline layer read, in blocks; a larger vessel makes no foam. */
     private static final int WIDEST = 1 << 16;
+    /** Blocks a second through the water at which a hull's wash is at its loudest, and blocks from the camera beyond which it is not heard. */
+    private static final double LOUDEST = 10, EARSHOT = 40;
+    private static final SoundEvent WASH = WaterSounds.sound("hull_wash");
 
     /** One block face of the hull at the waterline: its block in the vessel and the way the face looks. */
     private record Edge(int x, int z, int outX, int outZ) {}
     private record Outline(int layer, long read, Edge[] edges) {}
     /** Weak keys: an unloaded vessel's outline goes with it. */
     private static final Map<ClientSubLevel, Outline> OUTLINES = new WeakHashMap<>();
+    /** Each hull's wash while it sounds. */
+    private static final Map<ClientSubLevel, Loop> WASHES = new WeakHashMap<>();
     private static int laid;
+    private static float washing, washed;
 
     /** Patches hulls have laid since the client started. */
     public static int laid() { return laid; }
+
+    /** The level of the loudest wash on the last tick, from none at 0 to full at 1. */
+    public static float wash() { return washed; }
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
@@ -61,38 +74,48 @@ public final class HullWake {
             case MINIMAL -> 0;
         };
         var container = SubLevelContainer.getContainer(mc.level);
-        if (tries == 0 || container == null) return;
+        if (container == null) return;
         var camera = mc.gameRenderer.getMainCamera().getPosition();
+        washing = 0;
         for (var hull : container.getAllSubLevels()) {
-            if (!hull.isRemoved() && hull.boundingBox().center(new Vector3d()).distanceSquared(camera.x, camera.y, camera.z) < REACH * REACH) stir(mc.level, hull, tries);
+            double away2 = hull.boundingBox().center(new Vector3d()).distanceSquared(camera.x, camera.y, camera.z);
+            if (!hull.isRemoved() && away2 < REACH * REACH) stir(mc.level, hull, tries, away2 < EARSHOT * EARSHOT);
         }
+        washed = washing;
     }
 
-    private static void stir(ClientLevel level, ClientSubLevel hull, int tries) {
+    private static void stir(ClientLevel level, ClientSubLevel hull, int tries, boolean heard) {
         var box = hull.boundingBox();
         var centre = box.center(new Vector3d());
         double water = Foam.surface(level, centre.x, box.minY() + .5, centre.z, Mth.ceil(box.maxY() - box.minY()) + 1);
-        if (Double.isNaN(water)) return;
+        var lines = PhotonRivers.lines(level);
         var now = hull.logicalPose();
         var before = hull.lastPose();
+        // The hull's own motion through the water, heard from where it floats
+        var within = now.transformPositionInverse(new Vector3d(centre));
+        var way = centre.sub(before.transformPosition(within), new Vector3d()).mul(20);
+        way.y = 0;
+        float wash = heard && !Double.isNaN(water) ? (float) Mth.clamp((way.sub(RiverCurrent.at(lines, centre.x, centre.z)).length() - STIRS) / (LOUDEST - STIRS), 0, 1) : 0;
+        washing = Math.max(washing, wash);
+        WASHES.compute(hull, (h, loop) -> Loop.sustain(loop, WASH, SoundSource.AMBIENT, wash, .9f + .25f * wash, new Vec3(centre.x, centre.y, centre.z)));
+        if (Double.isNaN(water)) return;
         // The height of the water within the vessel, and the layer of its blocks the water stands in
         double line = now.transformPositionInverse(new Vector3d(centre.x, water, centre.z)).y;
         int layer = Mth.floor(line);
         var edges = outline(level, hull, layer).edges;
         if (edges.length == 0) return;
-        var lines = PhotonRivers.lines(level);
         var random = level.random;
         for (int k = 0; k < tries; k++) {
             var edge = edges[random.nextInt(edges.length)];
             double slide = random.nextDouble() - .5;
-            var within = new Vector3d(edge.x + .5 + edge.outX * .5 - edge.outZ * slide, line, edge.z + .5 + edge.outZ * .5 + edge.outX * slide);
-            var at = now.transformPosition(new Vector3d(within));
+            var on = new Vector3d(edge.x + .5 + edge.outX * .5 - edge.outZ * slide, line, edge.z + .5 + edge.outZ * .5 + edge.outX * slide);
+            var at = now.transformPosition(new Vector3d(on));
             var out = now.transformNormal(new Vector3d(edge.outX, 0, edge.outZ));
             out.y = 0;
             if (out.lengthSquared() < 1e-6) continue;
             out.normalize();
             // The edge's motion through the water: over the ground, less the water's own
-            var through = at.sub(before.transformPosition(new Vector3d(within)), new Vector3d()).mul(20);
+            var through = at.sub(before.transformPosition(new Vector3d(on)), new Vector3d()).mul(20);
             through.y = 0;
             through.sub(RiverCurrent.at(lines, at.x, at.z));
             double into = through.dot(out), speed = through.length();

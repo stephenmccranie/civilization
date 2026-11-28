@@ -73,7 +73,7 @@ final class BoatVisualCheck {
             p.setGameMode(GameType.SURVIVAL);p.teleportTo(server.overworld(),at.x,at.y,at.z,java.util.Set.of(),180,18);
             engine.enabled=true;engine.warmup=100;start=new Vector3d(boat.logicalPose().position());
         });}
-        if(ticks==261)wake("A hull at rest lays no foam",0,0);
+        if(ticks==261){wake("A hull at rest lays no foam",0,0);wash("A hull at rest makes no wash",0,0);}
         if(ticks==330)shot(mc,"boat-underway-pilot");
         if(ticks==331)mc.options.keyRight.setDown(true);
         if(ticks==355){shows(server,"Steering under way",3,2);shot(mc,"boat-underway-steering");}
@@ -86,7 +86,7 @@ final class BoatVisualCheck {
         if(ticks==392){mc.options.hideGui=true;check(server,()->{var p=player(server);p.setGameMode(GameType.SPECTATOR);camera(p,8,3,-10,.5,0,-2);});}
         if(ticks==396)shot(mc,"boat-bow-wave");
         if(ticks==398)check(server,()->camera(player(server),.5,8,20,.5,0,2));
-        if(ticks==402)shot(mc,"boat-wake-underway");
+        if(ticks==402){shot(mc,"boat-wake-underway");wash("A hull under way is heard washing through the water",.3f,1);}
         if(ticks==440){shows(server,"Helm left in fast",3,1);check(server,()->{
             var p=player(server);var wheel=boat.logicalPose().transformPosition(Vec3.atCenterOf(BoatSystem.helm(boat)));p.teleportTo(server.overworld(),wheel.x,wheel.y,wheel.z,java.util.Set.of(),0,0);
             if(engine.fuel.getFluidAmount()>=2000||engine.oil.getFluidAmount()>=1000)throw new IllegalStateException("Physical engine products not consumed");
@@ -138,6 +138,7 @@ final class BoatVisualCheck {
         if(ticks==734)shot(mc,"boat-helm-placed");
         if(ticks>740)mc.stop();
     }
+    private static void wash(String rule,float least,float most){float wash=dev.civilization.client.HullWake.wash();if(wash<least||wash>most)throw new IllegalStateException(rule+": level "+wash);}
     private static void wake(String rule,int least,int most){int laid=dev.civilization.client.HullWake.laid();if(laid<least||laid>most)throw new IllegalStateException(rule+": "+laid+" patches laid");}
     private static ServerPlayer player(MinecraftServer server){return server.getPlayerList().getPlayers().getFirst();}
     private static void check(MinecraftServer server,Runnable step){server.execute(()->{try{step.run();}catch(Throwable t){failure=t;}});}

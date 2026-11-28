@@ -69,5 +69,38 @@
         "volume": 0.4
       }
     ]
+  },
+  "river_run": {
+    "subtitle": "subtitles.civilization.river_run",
+    "sounds": [
+      {
+        "name": "civilization:river_run"
+      }
+    ]
+  },
+  "white_water": {
+    "subtitle": "subtitles.civilization.white_water",
+    "sounds": [
+      {
+        "name": "civilization:white_water"
+      }
+    ]
+  },
+  "falls_rumble": {
+    "subtitle": "subtitles.civilization.falls_rumble",
+    "sounds": [
+      {
+        "name": "civilization:falls_rumble"
+      }
+    ]
+  },
+  "hull_wash": {
+    "subtitle": "subtitles.civilization.hull_wash",
+    "sounds": [
+      {
+        "name": "civilization:hull_wash",
+        "attenuation_distance": 32
+      }
+    ]
   }
 }

@@ -90,6 +90,11 @@ final class RiverVisualCheck {
         // Running water grows foam; water with no current grows none, though foam already afloat lives out its life
         if(at==0)laid=dev.civilization.client.RiverDrift.laid();
         if(at==STEP-1){int afloat=dev.civilization.client.Foam.afloat(),grown=dev.civilization.client.RiverDrift.laid()-laid;
-            require(s.lines?afloat>30&&grown>30:grown==0,(s.lines?"Foam drifts on the running river":"No foam is laid on water that has no current")+": "+grown+" patches laid and "+afloat+" afloat in "+s.name);}
+            require(s.lines?afloat>30&&grown>30:grown==0,(s.lines?"Foam drifts on the running river":"No foam is laid on water that has no current")+": "+grown+" patches laid and "+afloat+" afloat in "+s.name);
+            // The river is heard where it runs, white water where it goes over the drop, and no fall rumbles at a single step
+            float river=dev.civilization.client.WaterSounds.river(),white=dev.civilization.client.WaterSounds.white(),rumble=dev.civilization.client.WaterSounds.rumble();
+            require(s.lines?river>.3f:river==0,(s.lines?"The running river is heard":"Water with no current makes no river sound")+": level "+river+" in "+s.name);
+            require(!s.name.startsWith("rapids")||white>.05f&&white<.3f,"White water is heard at the drop, as gently as one step of a block makes it: level "+white+" in "+s.name);
+            require(rumble==0,"A one-block step does not rumble: level "+rumble+" in "+s.name);}
     }
 }
