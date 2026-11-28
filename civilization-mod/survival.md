@@ -16,6 +16,13 @@ Where no light reaches it is black: a cave, mine or sealed room shows nothing un
 - **Without shaders**, vanilla's slight lift of every light level toward grey is removed, so the Brightness setting cannot make an unlit place visible; it still brightens whatever a light reaches. LambDynamicLights lights the surroundings of held and dropped sources.
 - Night vision works as in vanilla. Other shader packs keep their own minimum light.
 
+### Damp caves
+
+Underground air is damp near water: fully beside it, less with distance and not at all 24 blocks away, measured to the nearest water in any direction, so a pool, a flooded passage and a river over or beside the rock all count. The client reads it once a second from the chunks it holds.
+
+- **Drips.** Drops form on the rock overhead within 8 blocks of the viewer, fall and splash with vanilla's dripstone drop and its sound, more often the damper the air. They need no shaders.
+- **Mist, with Photon.** Damp air is up to ten times as thick as the pack's underground air, so what lies far off fades sooner. It glows only by the light at the viewer, a held torch or lamp or the block light they stand in, and only as far as such a light carries; without a light it is as black as the rock. Without shaders there is no mist.
+
 ## Calories
 
 One server-owned calorie reserve replaces vanilla hunger, saturation and exhaustion. Defaults:

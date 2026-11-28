@@ -42,8 +42,10 @@ class PhotonSkyTest {
         String source="    lighting += material.emission * emission_scale;\n    lighting += 0.15 * CAVE_LIGHTING_I * directional_lighting * ao *\n        (1.0 - light_levels.y * light_levels.y) * (1.0 - 0.7 * darknessFactor);\n    lighting += nightVision * night_vision_scale * directional_lighting * ao;\n";
         assertEquals("    lighting += material.emission * emission_scale;\n    \n    lighting += nightVision * night_vision_scale * directional_lighting * ao;\n",PhotonSky.patch("/shaders/include/lighting/diffuse_lighting.glsl",source));
     }
-    @Test void undergroundAirIsDarkNotGrey(){
-        assertEquals("const vec3 cave_fog_color = vec3(0.0);\nfloat fog;\n",PhotonSky.patch("/shaders/include/fog/simple_fog.glsl","const vec3 cave_fog_color = vec3(0.033);\nfloat fog;\n"));
+    @Test void undergroundAirIsDarkAndDampAirIsMistLitAtTheEye(){
+        String source="const float cave_fog_density = 0.0033;\nconst vec3 cave_fog_color = vec3(0.033);\n    fog.rgb += cave_fog_color - cave_fog_color * cave_fog;\n";
+        assertEquals("uniform vec2 civilizationDamp; // how damp the air is, and the light at the eye, each from 0 to 1\n#define cave_fog_density (0.0033 + 0.03 * civilizationDamp.x)\n#define cave_fog_color (0.18 * civilizationDamp.x * civilizationDamp.y * blocklight_color)\n    fog.rgb += cave_fog_color * (1.0 - spherical_fog(min(view_dist, 12.0), cave_fog_start, cave_fog_density * civilizationCave * float(!sky)));\n",
+            PhotonSky.patch("/shaders/include/fog/simple_fog.glsl",source));
     }
     @Test void otherFilesAndUnrecognisedShapesPassUnchanged(){
         String other="float clouds_cumulus_local_coverage(vec2 pos) { return 1.0; }";

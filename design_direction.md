@@ -117,6 +117,7 @@ Terrain makes opportunity understandable. One shared region/biome foundation dri
 - Ordinary small coal stays hand-mineable for usable Coal; huge veins use [manual mining](#manual-coal-mining).
 - **Uranium** is rare, small, hand-mined ore scattered through suitable frontier rock. Explorers wear a Geiger counter that clicks faster nearby and carry finds personally; value comes after processing. Exposed ore, uranium in hand and chests holding it show sparse silver radiation tracks — a visual cue only.
 - **Darkness.** Where no light reaches it is dark: underground and in any room the sky does not light, a torch, lamp or other light source is required to see, and one held in the hand or dropped lights its surroundings.
+- **Damp caves.** Underground air near water is a mist, thicker the nearer the water, which a light shows and darkness hides, and water drips from the rock there, so water underground is heard and felt before it is found.
 - Three accessory slots beside the player portrait hold wearable role tools and one backpack, never a power ladder.
 - Deposit geography is developed against fresh worlds; existing natural sites need no migration during development.
 
@@ -125,6 +126,7 @@ Terrain makes opportunity understandable. One shared region/biome foundation dri
 - Realised stock, sites per climate, generation cost and depletion in representative worlds.
 - How fresh uranium frontier stays available.
 - World lifespan: reserve horizon and expansion or reset policy before a permanent world, since nothing replenishes finite stock.
+- What else makes a cave damp besides water nearby: rain seeping through shallow rock, a wet climate above, depth. Proposal: wet rock that shines by torchlight, which needs the shader pack to give carried light a highlight.
 
 ## Energy and industry
 

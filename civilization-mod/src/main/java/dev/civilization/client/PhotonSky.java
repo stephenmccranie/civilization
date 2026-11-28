@@ -19,8 +19,9 @@ import org.slf4j.LoggerFactory;
  * is the server's ({@link #weather}), so its other cloud layers, haze, rainbows and shafts of light follow the
  * district's. Its mist and haze are measured from the land around the camera, and it is underground wherever rock
  * is overhead ({@link Land}), where the pack measures both from sea level. Where no light reaches it is dark: the
- * glow the pack gives every place without sky light, and the grey of its underground air, are removed. Other packs,
- * and Photon files this does not recognise, pass through unchanged.
+ * glow the pack gives every place without sky light, and the grey of its underground air, are removed. Underground
+ * air near water is a mist, thicker the nearer the water, that shows only by the light at the eye. Other packs, and
+ * Photon files this does not recognise, pass through unchanged.
  */
 public final class PhotonSky {
     private static final Logger LOG = LoggerFactory.getLogger("Civilization/PhotonSky");
@@ -33,8 +34,10 @@ public final class PhotonSky {
     private static final Pattern FOG_START = Pattern.compile(
             "const\\s+vec2\\s+air_fog_falloff_start\\s*=\\s*(vec2\\(AIR_FOG_RAYLEIGH_FALLOFF_START,\\s*AIR_FOG_MIE_FALLOFF_START\\))\\s*\\+\\s*SEA_LEVEL;");
     private static final String FOG_FALLOFF = "const vec2 add = -mul * air_fog_falloff_start;";
-    // Underground air dims what lies far off; the pack also has it glow grey.
-    private static final String CAVE_FOG = "const vec3 cave_fog_color = vec3(0.033);", DARK_FOG = "const vec3 cave_fog_color = vec3(0.0);";
+    // Underground air dims what lies far off, and the pack has it glow grey everywhere.
+    private static final String CAVE_FOG_DENSITY = "const float cave_fog_density = 0.0033;";
+    private static final String CAVE_FOG_COLOR = "const vec3 cave_fog_color = vec3(0.033);";
+    private static final String CAVE_FOG_GLOW = "fog.rgb += cave_fog_color - cave_fog_color * cave_fog;";
     private static final Pattern CAVE_GLOW = Pattern.compile("lighting\\s*\\+=\\s*0\\.15\\s*\\*\\s*CAVE_LIGHTING_I[^;]*;");
     // Photon's own measure of how far underground the camera is, which every file that reads it declares for itself.
     private static final String CAVE = "biome_cave";
@@ -45,7 +48,7 @@ public final class PhotonSky {
             "/include/lighting/cloud_shadows.glsl", source -> source.contains(SHADOW) ? source.replace(SHADOW, CUMULUS_SHADOW) : null,
             "/include/weather/core.glsl", PhotonSky::serverWeather,
             "/include/lighting/diffuse_lighting.glsl", PhotonSky::dark,
-            "/include/fog/simple_fog.glsl", source -> source.contains(CAVE_FOG) ? source.replace(CAVE_FOG, DARK_FOG) : null,
+            "/include/fog/simple_fog.glsl", PhotonSky::mist,
             "/include/fog/overworld/constants.glsl", PhotonSky::fogLevels,
             "/include/fog/overworld/raymarched.glsl", PhotonSky::fogFromLand,
             "/include/fog/overworld/analytic.glsl", PhotonSky::fogFromLand,
@@ -118,6 +121,15 @@ public final class PhotonSky {
     private static String dark(String source) {
         var glow = CAVE_GLOW.matcher(source);
         return glow.find() ? glow.replaceFirst("") : null;
+    }
+
+    // Damp air is up to ten times as thick, and glows only as far as a carried light reaches into it.
+    private static String mist(String source) {
+        if (!source.contains(CAVE_FOG_DENSITY) || !source.contains(CAVE_FOG_COLOR) || !source.contains(CAVE_FOG_GLOW)) return null;
+        return source.replace(CAVE_FOG_DENSITY, "uniform vec2 civilizationDamp; // how damp the air is, and the light at the eye, each from 0 to 1\n"
+                        + "#define cave_fog_density (0.0033 + 0.03 * civilizationDamp.x)")
+                .replace(CAVE_FOG_COLOR, "#define cave_fog_color (0.18 * civilizationDamp.x * civilizationDamp.y * blocklight_color)")
+                .replace(CAVE_FOG_GLOW, "fog.rgb += cave_fog_color * (1.0 - spherical_fog(min(view_dist, 12.0), cave_fog_start, cave_fog_density * biome_cave * float(!sky)));");
     }
 
     // The fog volume keeps its depth and its falloff; only the level they are measured from moves.

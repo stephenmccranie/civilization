@@ -25,7 +25,7 @@ public abstract class IrisPhotonUniformMixin {
     @Unique private static final float[] civilization$clear = new float[9];
     @Unique private static final float civilization$mild = 18;
     @Unique private static final String[] civilization$names = {"civilizationCloudShift", "civilizationCloudGrid",
-            "civilizationCloudiness", "civilizationWeather", "civilizationLand", "civilizationCave",
+            "civilizationCloudiness", "civilizationWeather", "civilizationLand", "civilizationCave", "civilizationDamp",
             "civilizationRiverCount", "civilizationRiverLine", "civilizationRiverAlong"};
     // Each name's location in this program, -1 where it lacks one; found on the first update, with the program bound.
     @Unique private int[] civilization$uniforms;
@@ -38,8 +38,8 @@ public abstract class IrisPhotonUniformMixin {
             at = civilization$uniforms = new int[civilization$names.length];
             for (int k = 0; k < at.length; k++) at[k] = GL20C.glGetUniformLocation(id, civilization$names[k]);
         }
-        if (at[0] >= 0 || at[1] >= 0 || at[2] >= 0 || at[3] >= 0 || at[4] >= 0 || at[5] >= 0) civilization$sky(at);
-        if (at[6] >= 0 || at[7] >= 0 || at[8] >= 0) PhotonRivers.upload(at[6], at[7], at[8]);
+        if (at[0] >= 0 || at[1] >= 0 || at[2] >= 0 || at[3] >= 0 || at[4] >= 0 || at[5] >= 0 || at[6] >= 0) civilization$sky(at);
+        if (at[7] >= 0 || at[8] >= 0 || at[9] >= 0) PhotonRivers.upload(at[7], at[8], at[9]);
     }
 
     @Unique
@@ -61,5 +61,6 @@ public abstract class IrisPhotonUniformMixin {
                 CloudCover.cloudiness(cloudiness, (float) (camera.x - cornerX), (float) (camera.z - cornerZ)), mc.level.getRainLevel(partial)));
         if (at[4] >= 0) GL20C.glUniform1f(at[4], Land.level(partial));
         if (at[5] >= 0) GL20C.glUniform1f(at[5], Land.underground(partial));
+        if (at[6] >= 0) GL20C.glUniform2f(at[6], Land.damp(partial), Land.light(partial));
     }
 }
