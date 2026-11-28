@@ -27,9 +27,9 @@ Docs describe the current state. History lives in git: no changelogs, diaries, s
 - **Persistence:** claims, inventories, reservations and deadlines commit consistently and survive retries and restarts. Diagnostic logs are never the source of truth.
 - **Bounded work:** inspection, map listings and claims never force-load the world; define active, unloaded and offline behaviour per consumer. Server code tests chunk presence only with `Chunks.loaded`: `hasChunkAt` and `isLoaded` pass for chunks still generating, and reading one stalls the server thread.
 - **Migration:** live-world changes need an explicit migration. A fresh world is used only when the owner selects one, and the live server world is never reset without a new explicit request.
-- **Feedback:** show the useful requirement, state and failure reason; keep implementation identifiers out of ordinary play.
+- **Feedback:** state is seen, heard and felt in the world first, with exact numbers on inspection; show the useful requirement and failure reason, and keep implementation identifiers out of ordinary play.
 
-A feature is ready to build when it has a concrete interaction, agreed rules, data ownership, lifecycle, bounded work and observable acceptance cases. A passing functional test proves neither an economy nor 200-player capacity.
+A feature is ready to build when it has a concrete interaction, agreed rules, data ownership, lifecycle, bounded work, what the player sees, hears and feels, and observable acceptance cases. A passing functional test proves neither an economy nor 200-player capacity.
 
 ## Verification
 

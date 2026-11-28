@@ -10,7 +10,7 @@ The agreed rules and setting, one section per system. "Agreed" means settled, no
 - No formal jurisdictions. Trade rivalry and politics are central; PvP is optional — sieges, the Gladiator Pit or the wearable PvP flag — never unrestricted raiding.
 - The design target is up to 200 concurrent players, maintained by one human with assistant support. It is a goal, not verified capacity.
 - Gameplay is mostly custom Java; vanilla systems may be reworked or removed when the result is simpler and more intuitive.
-- Immersion matters in every activity: atmosphere, physical interaction and understandable consequences are part of system design, not polish. This alone approves no new meters, minigames, slower actions or simulations.
+- **Felt before told.** The experience is the first measure of every system: natural, intuitive things to interact with that look, sound and move as though they were real, at a quality that is exciting and grand. What a player sees, hears and feels is designed with a system's rules, not added as polish, and a system whose state is learnt only from text is unfinished. The world gives the cue first and exact numbers come on inspection; a small shared sound and material vocabulary is tied to real state; working, stopped and complete states read without a menu. Prices, deadlines and protection are never hidden for atmosphere. This alone approves no new meters, minigames, slower actions or simulations.
 - Out of scope for now: global power networks, elaborate contracts, NPC labour, detailed ecology or chemistry and universal wear.
 
 **Joining.** A client needs a compatible Civilization network protocol, not an identical build; server-only generation, balance and settings changes never force a client update. The protocol version changes only when packets or synchronised content become incompatible, and missing or incompatible installations are rejected at the mod handshake. This is compatibility, not client authentication; client-only graphics mods may differ. The client ships as a Prism instance with a pre-launch updater ([modpack/README.md](modpack/README.md)).
@@ -19,7 +19,6 @@ The agreed rules and setting, one section per system. "Agreed" means settled, no
 - Setting statement, world name and tone.
 - Hosting budget and active chunk, entity and machine limits before any capacity promise.
 - Deferred ambitions: research progression, provenance, detailed wear, NPC labour, banking, general contracts.
-- Immersion treatment (proposal): world cues first, exact numbers on inspection; a small shared sound and material vocabulary tied to real state; working, stopped and complete states readable without menus; prices, deadlines and protection never hidden for atmosphere.
 - **Proposal: world memory.** One saved record of use, generalising the footstep-worn grass: wheel ruts on travelled ground, soot on walls beside working fires, and buildings on lapsed claims overgrowing into ruins worth salvaging. Visual first. To decide: which traces, whether any affect play, and their storage and bounded work.
 
 ## Setting and material style

@@ -82,10 +82,10 @@ public final class BoatSystem {
         if(ship==null){try{launch(l,pos,p);p.displayClientMessage(Component.literal("Vessel launched. Build and start a Hot-Bulb Engine, then use the helm."),false);}catch(IllegalStateException ex){p.displayClientMessage(Component.literal(ex.getMessage()),true);}return;}
         if(!owner(ship,p)||p.position().distanceToSqr(world(ship,pos))>36)return;
         var stack=p.getItemInHand(hand);
-        if(!stack.isEmpty()||p.isShiftKeyDown()){status(ship,p);return;}
+        if(!stack.isEmpty()||p.isShiftKeyDown()){status(ship,p,true);return;}
         var drive=drive(ship);
         if(drive.pilot!=null&&!drive.pilot.equals(p.getUUID())){p.displayClientMessage(Component.literal("Helm is in use."),true);return;}
-        drive.pilot=p.getUUID();drive.last=l.getGameTime();PacketDistributor.sendToPlayer(p,new BoatPayload.State(true));status(ship,p);
+        drive.pilot=p.getUUID();drive.last=l.getGameTime();PacketDistributor.sendToPlayer(p,new BoatPayload.State(true));status(ship,p,false);
     }
     public static void input(ServerPlayer p,int throttle,int steer,boolean exit){for(var s:boats(p.serverLevel())){var d=drives.get(s.getUniqueId());if(d!=null&&p.getUUID().equals(d.pilot)){if(exit){release(d,p);return;}d.throttle=Math.clamp(d.throttle+Math.clamp(throttle,-1,1),-1,2);d.steer=Math.clamp(steer,-1,1);d.last=p.serverLevel().getGameTime();return;}}}
     static Drive drive(ServerSubLevel s){return drives.computeIfAbsent(s.getUniqueId(),k->{var d=new Drive();d.throttle=s.getLevel().getBlockState(helm(s)).getOptionalValue(BoatHelmBlock.GEAR).orElse(1)-1;return d;});}
@@ -105,7 +105,9 @@ public final class BoatSystem {
         var facing=s.getLevel().getBlockState(helm(s)).getOptionalValue(BoatHelmBlock.FACING).orElse(Direction.NORTH);var bow=s.logicalPose().transformNormal(new Vector3d(facing.getStepX(),0,facing.getStepZ()));
         return String.format(Locale.ROOT," | Current %.1f from %s",water.length(),water.dot(bow)>0?"astern":"ahead");
     }
-    private static void status(ServerSubLevel s,ServerPlayer p){var d=drive(s);p.displayClientMessage(Component.literal(String.format(Locale.ROOT,"%s | %.1f blocks/s%s | Engines %d | Output %.2f | Mass %.1f | W/S: gear · A/D: steer · Shift: leave helm",anchored(d)?"ANCHORED":gear(d.throttle),AirshipSystem.speed(s),current(s,d),d.engines,d.power,d.mass)),true);}
+    /** The pilot reads the water itself, so speed and current are told only to someone inspecting the helm. */
+    private static void status(ServerSubLevel s,ServerPlayer p,boolean inspecting){var d=drive(s);var order=anchored(d)?"ANCHORED":gear(d.throttle);
+        p.displayClientMessage(Component.literal(inspecting?String.format(Locale.ROOT,"%s | %.1f blocks/s%s | Engines %d | Output %.2f | Mass %.1f",order,AirshipSystem.speed(s),current(s,d),d.engines,d.power,d.mass):String.format(Locale.ROOT,"%s | Engines %d | Output %.2f | Mass %.1f | W/S: gear · A/D: steer · Shift: leave helm",order,d.engines,d.power,d.mass)),true);}
     static List<OilEngineEntity> engines(ServerSubLevel s){var out=new ArrayList<OilEngineEntity>();for(var holder:s.getPlot().getLoadedChunks())for(BlockEntity entity:holder.getChunk().getBlockEntities().values())if(entity instanceof OilEngineEntity engine)out.add(engine);return out;}
     @SubscribeEvent public static void stopped(ServerStoppedEvent e){drives.clear();}
     @SubscribeEvent public static void tick(ServerTickEvent.Post event){
@@ -122,7 +124,7 @@ public final class BoatSystem {
             double demand=l.getBlockState(helm(s)).is(BoatContent.HELM.get())&&Double.isFinite(d.surface)?(d.throttle==2?1:d.throttle==1?6.0/14:d.throttle==-1?3.0/14:0):0;
             var engines=engines(s);d.engines=engines.size();d.mass=Math.max(1,s.getMassTracker().getMass());d.power=0;
             if(demand>0)for(var engine:engines)d.power+=engine.requestWork(engine.getBlockPos(),demand);
-            if(p!=null&&d.pilot!=null&&l.getGameTime()%20==0){PacketDistributor.sendToPlayer(p,new BoatPayload.State(true));status(s,p);}
+            if(p!=null&&d.pilot!=null&&l.getGameTime()%20==0){PacketDistributor.sendToPlayer(p,new BoatPayload.State(true));status(s,p,false);}
         }drives.keySet().retainAll(live);
     }
     @SubscribeEvent public static void physics(ForgeSablePrePhysicsTickEvent e){for(var s:boats(e.getPhysicsSystem().getLevel()))step(s,e.getTimeStep());}

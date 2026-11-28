@@ -87,5 +87,7 @@ final class RiverVisualCheck {
         if(at==0){PhotonRivers.accept(mc.level,s.lines?new float[][]{line()}:new float[0][]);view(mc,s);}
         int frame=(at-SETTLE)/2;
         if(at>=SETTLE&&at%2==0&&frame<s.frames)grab(mc,"rivers-"+s.name+"-"+frame+".png");
+        int foam=dev.civilization.client.RiverDrift.afloat();
+        if(at==STEP-1)require(s.lines?foam>30:foam==0,(s.lines?"Foam drifts on the running river":"No foam lies on water that has no current")+": "+foam+" patches afloat in "+s.name);
     }
 }
