@@ -12,7 +12,8 @@ import net.minecraft.world.level.block.Blocks;
  * screenshots two ticks apart; looking south, screen right is west, and looking straight down, screen up is south,
  * so the reach's waves run up the screen, the bend's run up and right, and the exit's and the lip's run right.
  * The still shots repeat views with no line, where Photon's own waves run one way everywhere. One view is from under
- * the reach, and the last is of a fall FALL blocks high built on the bank inside the bend as its shot begins.
+ * the reach, and the last two are of a fall FALL blocks high built on the bank inside the bend as the first begins:
+ * from close by, then from sixty blocks off, where its rush has faded but its rumble and its mist have not.
  */
 final class RiverVisualCheck {
     private static final int BEND=40,REACH=36,HALF=7,DEPTH=5,DROP=-11,FALL=16,Y=200,START=120,STEP=110,SETTLE=70;
@@ -29,8 +30,9 @@ final class RiverVisualCheck {
             new Shot("exit-still",-18.5,Y+7,BEND+.5,0,90,false,3),
             new Shot("rapids-still",DROP+.5,Y+3,BEND-HALF-3,0,30,false,8),
             new Shot("low-still",BEND+.5,Y+3,-REACH-3,0,20,false,16),
-            new Shot("fall",20.5,Y+6,-1.5,75,-5,false,16)};
-    private static int ticks,laid,churned,muffled;
+            new Shot("fall",20.5,Y+6,-1.5,75,-5,false,16),
+            new Shot("fall-far",60.5,Y+10,-8.5,90,5,false,3)};
+    private static int ticks,laid,churned,misted,muffled;
     /** A basin of water nine blocks wide on a stone tower, open to the east, where it pours over and falls to the bank: built already falling, so the shot is of a fall that has settled. */
     private static void fall(net.minecraft.server.MinecraftServer server){server.execute(()->{var l=server.overworld();var pos=new BlockPos.MutableBlockPos();
         for(int x=-5;x<=-1;x++)for(int z=-13;z<=-3;z++)for(int y=Y+1;y<=Y+FALL;y++){
@@ -95,19 +97,23 @@ final class RiverVisualCheck {
             com.mojang.logging.LogUtils.getLogger().info("RIVERS VISUAL VERIFIED");mc.stop();return;
         }
         var s=SHOTS[shot];
-        boolean fall=s.name.equals("fall"),under=s.name.equals("under");
+        boolean fall=s.name.equals("fall"),far=s.name.equals("fall-far"),under=s.name.equals("under");
         if(at==0){PhotonRivers.accept(mc.level,s.lines?new float[][]{line()}:new float[0][]);view(mc,s);if(fall)fall(server);}
         int frame=(at-SETTLE)/2;
         if(at>=SETTLE&&at%2==0&&frame<s.frames)grab(mc,"rivers-"+s.name+"-"+frame+".png");
         // Running water grows foam; water with no current grows none, though foam already afloat lives out its life
-        if(at==0){laid=dev.civilization.client.RiverDrift.laid();churned=dev.civilization.client.WhiteWater.laid();muffled=dev.civilization.client.Underwater.muffled();}
+        if(at==0){laid=dev.civilization.client.RiverDrift.laid();churned=dev.civilization.client.WhiteWater.laid();misted=dev.civilization.client.WhiteWater.misted();muffled=dev.civilization.client.Underwater.muffled();}
         if(at==STEP-1){int afloat=dev.civilization.client.Foam.afloat(),grown=dev.civilization.client.RiverDrift.laid()-laid;
             require(s.lines?afloat>30&&grown>30:grown==0,(s.lines?"Foam drifts on the running river":"No foam is laid on water that has no current")+": "+grown+" patches laid and "+afloat+" afloat in "+s.name);
             // The river is heard where it runs, white water where it goes over the drop, and no fall rumbles at a single step
             float river=dev.civilization.client.RiverDrift.murmur(),white=dev.civilization.client.WhiteWater.rush(),rumble=dev.civilization.client.WhiteWater.rumble();
             require(s.lines?river>.2f:river==0,(s.lines?"The running river is heard":"Water with no current makes no river sound")+": level "+river+" in "+s.name);
             require(!s.name.startsWith("rapids")||white>.05f&&white<.3f,"White water is heard at the drop, as gently as one step of a block makes it: level "+white+" in "+s.name);
-            require(fall?white>.3f&&rumble>.15f:rumble==0,(fall?"A fall rushes and rumbles":"A one-block step does not rumble")+": rush "+white+" and rumble "+rumble+" in "+s.name);
+            require(fall?white>.3f&&rumble>.15f:far?white<.1f&&rumble>0:rumble==0,(fall?"A fall rushes and rumbles":far?"From far off a fall's rush has faded and its rumble has not":"A one-block step does not rumble")+": rush "+white+" and rumble "+rumble+" in "+s.name);
+            // Mist rises from a fall, as far off as it is heard, and from nothing less; the few puffs counted without
+            // one are raised by drops in the world's own terrain beyond the scene, which lies within mist's reach
+            int mist=dev.civilization.client.WhiteWater.misted()-misted;
+            require(fall||far?mist>60:mist<20,(fall||far?"A fall raises mist":"A one-block step raises no mist")+": "+mist+" puffs in "+s.name);
             // What is heard as white water is seen as white water, whether or not its river has a line
             int foamed=dev.civilization.client.WhiteWater.laid()-churned;
             require(!fall&&!s.name.startsWith("rapids")||foamed>20,"Falling water churns foam where it is heard: "+foamed+" patches in "+s.name);

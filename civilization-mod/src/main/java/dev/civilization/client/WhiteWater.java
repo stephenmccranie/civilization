@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -21,7 +22,9 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
  * White water, seen and heard by one rule: wherever the surface of the water drops to lower water beside it, as over
  * a step in a river's bed or down a fall, however that water came to be there. There the water is white from the
  * brink down: {@link Foam} is churned on the water as it goes over, poured down the face it falls and churned thick
- * where it lands, thrown on the way it runs, and the water rushes. All the water falling
+ * where it lands, thrown on the way it runs; {@link Spray} is thrown up where it lands, higher the further it fell,
+ * and from a fall of three blocks or more mist billows up and is seen from as far as the water is read; and the
+ * water rushes. All the water falling
  * near the listener, by how far it falls, is also what rumbles: one step does not, a run of rapids begins to, and a
  * cascade or a sheer fall rumbles deep and is heard from much further than its rush. So a steep river is white and
  * loud where a lowland one is neither, and a great fall is heard before it is seen. The water is what the client has
@@ -72,14 +75,15 @@ public final class WhiteWater {
     // The sweep in hand, and what the last whole one heard
     private static Heard rushHearing = new Heard(), rumbleHearing = new Heard(), rushHeard = new Heard(), rumbleHeard = new Heard();
     private static ChunkPos centre = ChunkPos.ZERO;
-    private static int row = REACH + 1, laid;
+    private static int row = REACH + 1, laid, misted;
 
     /** The levels the rush of white water and the rumble of falling water are heard at now, each from none at 0 to full at 1. */
     public static float rush() { return rushing; }
     public static float rumble() { return rumbling; }
 
-    /** Patches of foam white water has churned since the client started. */
+    /** Patches of foam white water has churned, and puffs of mist it has raised, since the client started. */
     public static int laid() { return laid; }
+    public static int misted() { return misted; }
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
@@ -133,18 +137,33 @@ public final class WhiteWater {
                 double atY = top + 1 - drop * .5, away2 = ear.distanceToSqr(x + .5, atY, z + .5);
                 rushHearing.add(Math.min(drop, RUSHES) / (1 + away2 / (RUSH_CARRIES * RUSH_CARRIES)), x + .5, atY, z + .5);
                 rumbleHearing.add(Math.min(drop, RUMBLES) / (1 + away2 / (RUMBLE_CARRIES * RUMBLE_CARRIES)), x + .5, atY, z + .5);
-                if (away2 > FOAMS * FOAMS || random.nextDouble() >= foams) continue;
+                if (random.nextDouble() >= foams) continue;
+                int lowerX = x + runs.getStepX(), lowerZ = z + runs.getStepZ(), fell = Math.min(drop, RUMBLES);
+                double foot = Foam.surface(level, lowerX + .5, top - drop + .5, lowerZ + .5, 0);
+                // Mist billows up from where a fall of three blocks or more lands, bigger and higher the further it
+                // fell, and is raised as far off as the water is read: it is what shows a fall from a distance
+                for (int puffs = some(random, (fell - 2) / 8.0); puffs > 0; puffs--) {
+                    double out = random.nextDouble() * 1.5, sets = random.nextDouble() * .03;
+                    Spray.mist(level, lowerX + random.nextDouble() + runs.getStepX() * out, foot + random.nextDouble() * .5, lowerZ + random.nextDouble() + runs.getStepZ() * out,
+                            runs.getStepX() * sets + (random.nextDouble() - .5) * .02, (.014 + .005 * fell) * (.6 + .4 * random.nextDouble()), runs.getStepZ() * sets + (random.nextDouble() - .5) * .02, .8f + fell * .05f);
+                    misted++;
+                }
+                if (away2 > FOAMS * FOAMS) continue;
+                // Drops are thrown up and out from where the water lands, more and higher the further it fell
+                for (int drops = Math.min(fell, 12); drops > 0; drops--) {
+                    double out = (.03 + .02 * Math.sqrt(fell)) * random.nextDouble();
+                    Spray.drop(level, lowerX + random.nextDouble(), foot + .05, lowerZ + random.nextDouble(),
+                            runs.getStepX() * out + (random.nextDouble() - .5) * .08, (.1 + .07 * Math.sqrt(fell)) * (.5 + .5 * random.nextDouble()), runs.getStepZ() * out + (random.nextDouble() - .5) * .08);
+                }
                 // Foam from the brink down: on the water as it goes over, and thick where it lands, the more the further it fell
-                int lowerX = x + runs.getStepX(), lowerZ = z + runs.getStepZ();
                 for (int over = OVER; over > 0; over--) churn(level, x, top, z, runs, random.nextDouble() - .5);
                 for (int landed = 4 + Math.min(drop, RUSHES) / 2; landed > 0; landed--) churn(level, lowerX, top - drop, lowerZ, runs, random.nextDouble() * .6 - .5);
                 // And poured down the face between the two: each sweep pours what the last has fallen clear of, so
                 // a fall is white from brink to foot whatever its height. Water that slopes down to the water below
                 // has next to no face
                 double brink = Foam.surface(level, x + .5 + runs.getStepX() * .45, top + .5, z + .5 + runs.getStepZ() * .45, 0);
-                double foot = Foam.surface(level, lowerX + .5, top - drop + .5, lowerZ + .5, 0);
-                double clear = Math.min(brink - foot, (2 * REACH + 1) * Foam.FALLS), poured = clear * POURS;
-                for (int pours = Mth.floor(poured) + (random.nextDouble() < poured - Mth.floor(poured) ? 1 : 0); pours > 0; pours--) {
+                double clear = Math.min(brink - foot, (2 * REACH + 1) * Foam.FALLS);
+                for (int pours = some(random, clear * POURS); pours > 0; pours--) {
                     double aside = random.nextDouble() - .5;
                     Foam.pour(level, x + .5 + runs.getStepX() * .5 - runs.getStepZ() * aside, brink - random.nextDouble() * clear, z + .5 + runs.getStepZ() * .5 + runs.getStepX() * aside,
                             runs.getStepX(), runs.getStepZ(), foot, 2.6f, 1.5f);
@@ -152,6 +171,11 @@ public final class WhiteWater {
                 }
             }
         }
+    }
+
+    /** A whole number that comes on average to this many: the fraction is its chance of one more. None for less than nothing. */
+    private static int some(RandomSource random, double many) {
+        return Mth.floor(many) + (random.nextDouble() < many - Mth.floor(many) ? 1 : 0);
     }
 
     /** One patch of foam in this block of water, {@code along} blocks from its middle the way the water runs, and thrown on that way. */
