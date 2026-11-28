@@ -35,9 +35,13 @@ import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 /** Everything a player dropped on dying, in one place: taken from, never added to, and gone when its tier's time is up. */
-public final class LootBagEntity extends Entity implements MenuProvider {
+public final class LootBagEntity extends Entity implements MenuProvider, GeoEntity {
     public static final int SLOTS = 54;
     private static final EntityDataAccessor<Integer> TIER = SynchedEntityData.defineId(LootBagEntity.class, EntityDataSerializers.INT);
     private record Ground(ResourceKey<Level> level, Vec3 at) {}
@@ -52,6 +56,7 @@ public final class LootBagEntity extends Entity implements MenuProvider {
     private boolean open;
     private long deadline = Long.MAX_VALUE;
     private int experience;
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     public LootBagEntity(EntityType<? extends LootBagEntity> type, Level level) { super(type, level); }
 
@@ -70,7 +75,7 @@ public final class LootBagEntity extends Entity implements MenuProvider {
             bag.owner = player.getUUID(); bag.ownerName = player.getGameProfile().getName(); bag.open = open;
             bag.experience = from == 0 ? experience : 0;
             for (int i = from; i < Math.min(stacks.size(), from + SLOTS); i++) bag.contents.getItems().set(i - from, stacks.get(i).copy());
-            bag.setPos(at); bag.settle(now); bags.add(bag);
+            bag.setPos(at); bag.setYRot(player.getYRot()); bag.settle(now); bags.add(bag);
         }
         // The drops stay ordinary drops unless every bag reached the world.
         for (var bag : bags) if (!player.level().addFreshEntity(bag)) { bags.forEach(Entity::discard); return; }
@@ -159,6 +164,8 @@ public final class LootBagEntity extends Entity implements MenuProvider {
         ContainerHelper.loadAllItems(tag, contents.getItems(), registryAccess());
         entityData.set(TIER, contentTier());
     }
+    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {}
+    @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
     @Override public boolean isPickable() { return !isRemoved(); }
     @Override public boolean isInvulnerableTo(DamageSource source) { return true; }
     @Override public boolean ignoreExplosion(Explosion explosion) { return true; }

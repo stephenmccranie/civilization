@@ -60,7 +60,7 @@ GameTest templates must contain their whole fixture: the suite places tests in a
 | `grassier-grass` | Grass at low and high altitude with Grassier Grass installed |
 | `crafting` | Crafting table output, ingredient use, recipe book and saved shared inputs; a shift-click crafting six logs onto a nearby Pallet past a full Hand, with the action bar naming it; an enchanting table keeping its book and lapis across reopening |
 | `chests` | Single and double chest menus with shift-click conservation |
-| `lootbags` | A sack, a satchel and a strongbox left by deaths, the strongbox opened and looted down a tier |
+| `lootbags` | A sack, a satchel and a strongbox left by deaths, from the front, from behind and from twelve blocks, the strongbox opened and looted down a tier |
 | `inventory` | Player inventory, equipment, offhand, pickup and recipe book; graded ingots dealt by a real mouse drag in the order crossed, and stone from the Pack swapped into a Hand holding torches |
 | `jei` | JEI categories, catalysts and recipe parity, and the **+** placing a crafting recipe through our own transfer handler (needs JEI in `run/mods`) |
 | `civic` | Land controller and trade counter menus, whitelist and quantity input |

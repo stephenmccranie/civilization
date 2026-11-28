@@ -25,10 +25,14 @@ final class LootBagVisualCheck {
         if (found.size() != 1) throw new IllegalStateException("The client sees " + found.size() + " bags of tier " + tier);
         return found.getFirst();
     }
+    private static void stand(Minecraft mc, double z, float yaw, float pitch) {
+        server(mc, () -> { var p = mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst(); p.teleportTo(mc.getSingleplayerServer().overworld(), .5, 100, z, java.util.Set.of(), yaw, pitch); });
+    }
     private static void dies(ServerLevel level, String name, Vec3 at, int levels, ItemStack... carried) {
         var player = LootBagGameTests.player(level, name, at);
         for (int i = 0; i < carried.length; i++) player.getInventory().setItem(i, carried[i]);
-        player.giveExperienceLevels(levels); LootBagGameTests.die(player);
+        // Facing north, so each bag turns its front to the camera standing north of it.
+        player.setYRot(180); player.giveExperienceLevels(levels); LootBagGameTests.die(player);
     }
 
     static void tick(Minecraft mc) {
@@ -38,7 +42,7 @@ final class LootBagVisualCheck {
             server(mc, () -> {
                 var l = mc.getSingleplayerServer().overworld(); l.setDayTime(6000);
                 var p = mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst();
-                for (int x = -6; x <= 6; x++) for (int z = -6; z <= 8; z++) {
+                for (int x = -6; x <= 6; x++) for (int z = -14; z <= 8; z++) {
                     l.setBlockAndUpdate(new BlockPos(x, 99, z), Blocks.STONE_BRICKS.defaultBlockState());
                     for (int y = 100; y <= 106; y++) l.setBlockAndUpdate(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
                 }
@@ -49,17 +53,19 @@ final class LootBagVisualCheck {
                 dies(l, "Banker", STRONGBOX, 30, new ItemStack(Items.DIAMOND_SWORD), new ItemStack(Items.GOLD_INGOT, 4), new ItemStack(Items.IRON_INGOT, 2), new ItemStack(Items.BREAD));
             });
         }
-        if (ticks == 170) { seen(mc, LootBagRules.SACK); seen(mc, LootBagRules.SATCHEL); seen(mc, LootBagRules.STRONGBOX); shot(mc, "tiers"); }
-        if (ticks == 175) mc.gameMode.interact(mc.player, seen(mc, LootBagRules.STRONGBOX), InteractionHand.MAIN_HAND);
-        if (ticks == 200) {
+        if (ticks == 170) { seen(mc, LootBagRules.SACK); seen(mc, LootBagRules.SATCHEL); seen(mc, LootBagRules.STRONGBOX); shot(mc, "tiers"); stand(mc, 3, 180, 30); }
+        if (ticks == 200) { shot(mc, "behind"); stand(mc, -12, 0, 6); }
+        if (ticks == 230) { shot(mc, "far"); stand(mc, -2, 0, 30); }
+        if (ticks == 255) mc.gameMode.interact(mc.player, seen(mc, LootBagRules.STRONGBOX), InteractionHand.MAIN_HAND);
+        if (ticks == 280) {
             if (!(mc.screen instanceof ContainerScreen) || !(mc.player.containerMenu instanceof LootBagMenu menu) || !menu.getSlot(0).getItem().is(Items.DIAMOND_SWORD) || !menu.getSlot(1).getItem().is(Items.GOLD_INGOT))
                 throw new IllegalStateException("The bag's goods did not reach the client's screen");
             shot(mc, "open");
             mc.gameMode.handleInventoryMouseClick(menu.containerId, 0, 0, ClickType.QUICK_MOVE, mc.player);
             mc.gameMode.handleInventoryMouseClick(menu.containerId, 1, 0, ClickType.QUICK_MOVE, mc.player);
         }
-        if (ticks == 215) { shot(mc, "taken"); mc.player.closeContainer(); }
-        if (ticks == 240) {
+        if (ticks == 295) { shot(mc, "taken"); mc.player.closeContainer(); }
+        if (ticks == 320) {
             // With the gold and diamond taken, the client sees a second satchel where the strongbox lay.
             var bags = mc.level.getEntitiesOfClass(LootBagEntity.class, mc.player.getBoundingBox().inflate(8));
             if (bags.size() != 3 || bags.stream().filter(bag -> bag.tier() == LootBagRules.SATCHEL).count() != 2 || bags.stream().anyMatch(bag -> bag.tier() == LootBagRules.STRONGBOX))
@@ -72,7 +78,7 @@ final class LootBagVisualCheck {
                 looted = true;
             });
         }
-        if (ticks > 250 && looted) { com.mojang.logging.LogUtils.getLogger().info("LOOT BAGS VERIFIED"); mc.stop(); }
+        if (ticks > 330 && looted) { com.mojang.logging.LogUtils.getLogger().info("LOOT BAGS VERIFIED"); mc.stop(); }
     }
     private static void shot(Minecraft mc, String name) { Screenshot.grab(mc.gameDirectory, "lootbag-" + name + ".png", mc.getMainRenderTarget(), m -> {}); }
 }

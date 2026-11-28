@@ -20,7 +20,7 @@ public final class LootBagContent {
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, "civilization");
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, "civilization");
     public static final DeferredHolder<EntityType<?>, EntityType<LootBagEntity>> BAG = ENTITIES.register("loot_bag",
-            () -> EntityType.Builder.<LootBagEntity>of(LootBagEntity::new, MobCategory.MISC).sized(.7f, .6f).fireImmune()
+            () -> EntityType.Builder.<LootBagEntity>of(LootBagEntity::new, MobCategory.MISC).sized(.75f, .6f).fireImmune()
                     .clientTrackingRange(8).updateInterval(3).build("civilization:loot_bag"));
     public static final DeferredHolder<MenuType<?>, MenuType<LootBagMenu>> MENU = MENUS.register("loot_bag",
             () -> new MenuType<>(LootBagMenu::new, FeatureFlags.DEFAULT_FLAGS));

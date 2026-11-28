@@ -92,7 +92,7 @@ A player who dies leaves one **loot bag** where they fell, holding everything th
 - **Experience.** Three quarters of the player's experience goes into the bag, and the first player to open it receives it. Experience never sets the tier.
 - **Where it lies.** The bag falls to the ground below the death. A player who falls out of the world leaves it where they last stood.
 
-The bag's name shows its owner and tier. All three tiers share a placeholder look for now: a small hay, brown wool or gilded blackstone block. A bag has no map marker. Bags on moving vessels are untested.
+The tier shows from across a field: a pale burlap sack tied with hemp cord, a brown leather satchel with a flap and shoulder strap, or a black-steel strongbox with a gold pinstripe. The bag stands facing the way its owner faced, and its name shows its owner and tier. A bag has no map marker. Bags on moving vessels are untested.
 
 ## Interface
 
