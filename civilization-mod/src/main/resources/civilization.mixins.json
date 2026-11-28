@@ -65,13 +65,15 @@
     "WheelbarrowHitboxMixin",
     "WeatherClientMixin",
     "WeatherRenderMixin",
+    "LightFloorMixin",
     "InventoryScreenMixin",
     "CreativeInventoryAccessoriesMixin",
     "InventoryRecipeBookMixin",
     "ContainerScreenMixin",
     "CraftingScreenMixin",
     "AutoGuiScaleMixin",
-    "ChatSizeMixin"
+    "ChatSizeMixin",
+    "UnderwaterChannelMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -5,6 +5,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -20,9 +21,10 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import org.slf4j.LoggerFactory;
 
 /**
- * The lines rivers run along, for clients to draw their water flowing downstream. On a Terrain Diffusion world each
- * player gets the rivers within {@link #REACH} blocks when they arrive and again once they have moved {@link #MOVE}
- * blocks. The lines are read off the server thread, since a river region may still be building.
+ * The lines rivers run along. On a Terrain Diffusion world whatever follows the rivers holds the lines within
+ * {@link #REACH} blocks of it: a player, whose client draws the water flowing downstream, and a vessel, which the
+ * water carries ({@link RiverCurrent}). The lines are read off the server thread, since a river region may still be
+ * building.
  */
 @EventBusSubscriber(modid = "civilization")
 public final class RiverFlow {
@@ -32,52 +34,71 @@ public final class RiverFlow {
     private static final int REACH = 192, MOVE = 64;
     // Most points a payload may carry
     private static final int MAX_POINTS = 16384;
-    private record Centre(ServerLevel level, int x, int z) {}
-    // Where each player's last lines were read around
-    private static final Map<UUID, Centre> SENT = new ConcurrentHashMap<>();
+    private static final Map<UUID, Near> PLAYERS = new ConcurrentHashMap<>();
     private static final ExecutorService FETCH = Executors.newSingleThreadExecutor(task -> {
         var thread = new Thread(task, "Civilization rivers");
         thread.setDaemon(true);
         return thread;
     });
 
-    @SubscribeEvent
-    public static void tick(LevelTickEvent.Post event) {
-        if (!(event.getLevel() instanceof ServerLevel level) || level.getGameTime() % 20 != 0
-                || !TerrainDiffusion.supported(level.getChunkSource().getGenerator().getBiomeSource())) return;
-        for (var player : level.players()) {
-            var last = SENT.get(player.getUUID());
-            int x = player.getBlockX(), z = player.getBlockZ();
-            if (last != null && last.level == level && (long) (x - last.x) * (x - last.x) + (long) (z - last.z) * (z - last.z) < MOVE * MOVE) continue;
-            var centre = new Centre(level, x, z);
-            UUID id = player.getUUID();
-            SENT.put(id, centre);
+    /** The river lines around something that moves; none until the first have been read. */
+    static final class Near {
+        private record Centre(ServerLevel level, int x, int z) {}
+        // Where the newest lines were asked for
+        private volatile Centre centre;
+        volatile float[][] lines = {};
+
+        /**
+         * Reads the lines again once (x, z) is {@link #MOVE} blocks from where they were last read, and hands them to
+         * {@code arrived} on the server thread. Until they arrive the earlier lines stand.
+         */
+        void follow(ServerLevel level, int x, int z, Consumer<float[][]> arrived) {
+            var last = centre;
+            if (!TerrainDiffusion.supported(level.getChunkSource().getGenerator().getBiomeSource())
+                    || last != null && last.level == level && (long) (x - last.x) * (x - last.x) + (long) (z - last.z) * (z - last.z) < MOVE * MOVE) return;
+            var asked = new Centre(level, x, z);
+            centre = asked;
             var server = level.getServer();
             FETCH.execute(() -> {
-                if (SENT.get(id) != centre) return;
-                float[][] lines;
+                if (centre != asked) return;
+                float[][] read;
                 try {
-                    lines = TerrainDiffusion.riverLines(x, z, REACH);
+                    read = TerrainDiffusion.riverLines(x, z, REACH);
                 } catch (RuntimeException ex) {
                     LoggerFactory.getLogger(RiverFlow.class).error("River lines unavailable around {}, {}; that water stays still", x, z, ex);
                     return;
                 }
                 server.execute(() -> {
-                    var to = server.getPlayerList().getPlayer(id);
-                    if (to != null && SENT.get(id) == centre) PacketDistributor.sendToPlayer(to, new Lines(lines));
+                    if (centre != asked) return;
+                    lines = read;
+                    arrived.accept(read);
                 });
             });
         }
     }
 
     @SubscribeEvent
-    public static void left(PlayerEvent.PlayerLoggedOutEvent event) { SENT.remove(event.getEntity().getUUID()); }
+    public static void tick(LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || level.getGameTime() % 20 != 0) return;
+        var server = level.getServer();
+        for (var player : level.players()) {
+            UUID id = player.getUUID();
+            var near = PLAYERS.computeIfAbsent(id, k -> new Near());
+            near.follow(level, player.getBlockX(), player.getBlockZ(), lines -> {
+                var to = server.getPlayerList().getPlayer(id);
+                if (to != null && PLAYERS.get(id) == near) PacketDistributor.sendToPlayer(to, new Lines(lines));
+            });
+        }
+    }
 
     @SubscribeEvent
-    public static void travelled(PlayerEvent.PlayerChangedDimensionEvent event) { SENT.remove(event.getEntity().getUUID()); }
+    public static void left(PlayerEvent.PlayerLoggedOutEvent event) { PLAYERS.remove(event.getEntity().getUUID()); }
 
     @SubscribeEvent
-    public static void stopped(ServerStoppedEvent event) { SENT.clear(); }
+    public static void travelled(PlayerEvent.PlayerChangedDimensionEvent event) { PLAYERS.remove(event.getEntity().getUUID()); }
+
+    @SubscribeEvent
+    public static void stopped(ServerStoppedEvent event) { PLAYERS.clear(); }
 
     /** The river lines around a player, replacing those they had. */
     public record Lines(float[][] lines) implements CustomPacketPayload {
