@@ -28,7 +28,7 @@ Breaking a controller ends its claim and drops its whole remaining Coal; the par
 
 A protecting claim is a **safe zone** for everyone inside it, owner, whitelist and visitors alike: no player there can hurt another, by blade, arrow or bullet. Everywhere else is **frontier**, where any player can hurt any other. A hit lands only when attacker and victim both count as on the frontier, so nothing lands into or out of a claim. The server's `pvp` setting and team friendly-fire rules do not decide this.
 
-Hurting another player **marks** the attacker for five real minutes, restarted by each hit that takes health. A marked player counts as on the frontier wherever they stand: inside a claim they can be hurt by anyone who also counts as on the frontier, and can hurt only such players in turn. Fighting back marks the victim too. The mark survives logging out. Opponents in a live [Gladiator Pit](gladiator-pit.md) match fight under the pit's rules and are never marked.
+Hurting another player **marks** the attacker for five real minutes, restarted by each hit that takes health. A marked player counts as on the frontier wherever they stand, and anyone can hit them from anywhere, including from inside a claim; they can themselves hurt only players who count as on the frontier. Hitting a marked player marks the attacker like any other hit, so fighting back marks the victim too. The mark survives logging out. Opponents in a live [Gladiator Pit](gladiator-pit.md) match fight under the pit's rules and are never marked.
 
 The action bar says **Safe zone**, **Frontier** or **Marked** when a player's standing changes, and tells an attacker whose hit was refused which of the two is in a safe zone.
 

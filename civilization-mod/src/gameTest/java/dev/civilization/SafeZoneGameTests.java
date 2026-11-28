@@ -92,8 +92,8 @@ public final class SafeZoneGameTests {
             h.assertTrue(hit(trader, bandit), "A marked player can be hurt inside a claim");
             h.assertTrue(SafeZone.marked(trader, System.currentTimeMillis()), "Fighting back marks the victim too");
             h.assertTrue(!hit(bandit, townsman), "A marked player still cannot hurt someone the claim protects");
-            trader.setPos(pos.getX() - 2.5, pos.getY(), pos.getZ() + .5);
-            h.assertTrue(hit(bandit, trader), "Two marked players fight on inside a claim");
+            h.assertTrue(hit(townsman, bandit) && SafeZone.marked(townsman, System.currentTimeMillis()), "Anyone can hit a marked player from inside a claim, and is marked for it");
+            h.assertTrue(hit(bandit, townsman), "Two marked players fight on inside a claim");
         } finally { d.claims.remove(c.at); d.rebuildIndex(); }
         h.succeed();
     }

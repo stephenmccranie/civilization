@@ -30,12 +30,12 @@ public final class SafeZone {
     public static boolean frontier(Player player, long now) {
         return marked(player, now) || CivicAccess.claim(player.level(), player.blockPosition()) == null;
     }
-    /** The one rule for harm between players: opponents in a live pit match, or both on the frontier. */
+    /** The one rule for harm between players: opponents in a live pit match, a marked victim, or both on the frontier. */
     public static boolean mayHurt(Player attacker, Player victim) {
         if (attacker == victim || !(victim.level() instanceof ServerLevel level)) return true;
         if (ArenaService.opposed(ArenaData.get(level.getServer()), attacker, victim)) return true;
         long now = System.currentTimeMillis();
-        return frontier(attacker, now) && frontier(victim, now);
+        return marked(victim, now) || frontier(attacker, now) && frontier(victim, now);
     }
     public static void refuse(Player attacker) {
         attacker.displayClientMessage(Component.literal(frontier(attacker, System.currentTimeMillis())
