@@ -136,9 +136,11 @@ Vanilla furnace, blast-furnace and smoker processing is disabled, including on e
 
 ## Retired vanilla items
 
-Survival play has no way to come by a retired item: no loot table yields one (chests, creatures, bartering, fishing and gifts are filtered alike), no villager trades in one, and creative tabs, search and JEI hide them. Retired with vanilla coal and the furnaces are the **Totem of Undying**, **Enchanted Golden Apple**, **Ender Pearl**, **Elytra** and **Mace**, and the potions of **Healing** and **Regeneration** in every strength, as bottle, splash, lingering cloud or tipped arrow. The mace has no recipe, and nothing brews into or on from a retired potion. An evoker still drops emeralds and an enderman drops nothing.
+Survival play has no way to come by a retired item: no loot table yields one (chests, creatures, bartering, fishing and gifts are filtered alike), no villager trades in one, and creative tabs, search and JEI hide them. Retired with vanilla coal and the furnaces are the **Totem of Undying**, **Enchanted Golden Apple**, **Elytra** and **Mace**, and the potions of **Healing** and **Regeneration** in every strength, as bottle, splash, lingering cloud or tipped arrow. The mace has no recipe, and nothing brews into or on from a retired potion. An evoker still drops emeralds.
 
-Their IDs stay registered, and a stack that already exists or is given by command still works as in vanilla. With no pearls there are no Eyes of Ender, so an End portal cannot be completed.
+Their IDs stay registered, and a stack that already exists or is given by command still works as in vanilla.
+
+The **Ender Pearl** is not retired, because the Eye of Ender is made of it: endermen drop it and it trades and barters as in vanilla. It cannot be thrown in any game mode; using one leaves it in the hand and the action bar says so.
 
 ## Save compatibility
 
