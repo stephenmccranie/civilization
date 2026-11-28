@@ -54,7 +54,7 @@ final class CloudVisualCheck {
         if(ticks==475)server.execute(()->{var l=server.overworld();districts(l,1);WeatherEvents.sync(l);});
         if(ticks==595)grab(mc,"clouds-overcast.png");
         if(ticks==600){
-            require(dev.civilization.client.PhotonClouds.patched.containsAll(java.util.Set.of("coverage","shadows")),"Photon draws the shared cloud field");
+            require(dev.civilization.client.PhotonSky.missing().isEmpty(),"Photon draws the server's sky; not rewritten: "+dev.civilization.client.PhotonSky.missing());
             require(sunLight>shadeLight*1.15,"Ground is darker where the server puts a cloud over the player: shaded "+shadeLight+", sunlit "+sunLight);
             com.mojang.logging.LogUtils.getLogger().info("CLOUDS VISUAL VERIFIED shaded="+shadeLight+" sunlit="+sunLight);mc.stop();
         }
