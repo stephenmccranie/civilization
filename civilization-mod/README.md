@@ -6,7 +6,7 @@ This folder holds the working mod. [Game rules](../design_direction.md) describe
 
 ## Reference
 
-- [Survival](survival.md): day length, calories, movement, food, inventory limits, interface and the energy journal.
+- [Survival](survival.md): day length, calories, movement, food, inventory limits, death and the loot bag, interface and the energy journal.
 - [Machines](machines.md): construction guides, cabinet interface, coal fires and coal budget, production XP, JEI, Kiln and Fertilizer Furnace.
 - [Manufacturing](manufacturing.md): Foundry, town workshops, Assembly Bench, parts, equipment grades and repairs.
 - [Industry](industry.md): coal and oil deposits, the refinery, liquids and pipes, Hot-Bulb Engine and bulk storage.

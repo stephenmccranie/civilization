@@ -96,7 +96,7 @@ Assemble a **Backpack** at the [Assembly Bench](manufacturing.md#fixtures-and-ca
 - **Supply** works while the player stands within **16 blocks** of the bound store in the same dimension, with the store loaded, a wheelbarrow parked rather than pushed, and claim access, checked at every pull. Out of reach, the hand refills from the pack alone. When the hand runs out, the action bar says why: out of reach, not nearby, being pushed, no access or nothing left of that block.
 - **Badge.** Beside the Hand slot left of the hotbar, the pack's icon shows its blocks against its cap and, when bound, the store and its distance: green while building draws from it, gray otherwise. The badge is the client's own estimate; the server decides.
 
-Other players see a worn backpack on the wearer's back; only the worn items are sent to them, never the pack's contents. On death the pack drops empty with its contents beside it, unless `keepInventory` is on.
+Other players see a worn backpack on the wearer's back; only the worn items are sent to them, never the pack's contents. On death the pack goes into the [loot bag](survival.md#death-and-the-loot-bag) empty with its contents beside it, unless `keepInventory` is on.
 
 The contents are the backpack item's own container contents, and its binding (a Pallet's position or a wheelbarrow's identity, with the dimension) is saved on the item too, so all of it survives logout and restarts. A store that is gone leaves the binding in place until it is unbound or replaced. Supply checks run only after a placement and touch only the bound store: a Pallet by its position in a loaded chunk, a wheelbarrow by its identity among loaded entities; nothing is scanned or force-loaded.
 

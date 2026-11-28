@@ -1,6 +1,6 @@
 # Survival
 
-Day length, calories, movement, food, inventory limits and the player-facing interface. Crops live in [geography](geography.md#crops-and-harvests), cooking in [cooking](cooking.md), and carrying building blocks in [physics](physics.md#personal-block-carrying).
+Day length, calories, movement, food, inventory limits, death and the player-facing interface. Crops live in [geography](geography.md#crops-and-harvests), cooking in [cooking](cooking.md), and carrying building blocks in [physics](physics.md#personal-block-carrying).
 
 ## Day and night
 
@@ -80,6 +80,19 @@ Cows, mooshrooms, pigs, hoglins, sheep, chickens and rabbits drop one raw meat e
 ## Inventory
 
 Ordinary 64-item stacks hold **32**, including custom items; 16-item stacks and unstackable items keep their limits. Building blocks are carried in a single offhand stack ([personal block carrying](physics.md#personal-block-carrying)) and in a worn [backpack](physics.md#backpack). One log, wood, stem or hyphae block (stripped or not) makes one plank, as does one bamboo block.
+
+## Death and the loot bag
+
+A player who dies leaves one **loot bag** where they fell, holding everything they carried: inventory, armour, offhand, accessories and a worn backpack with its contents beside it. Nothing scatters as loose items and no experience orbs drop. A bag holds 54 stacks; a death that drops more leaves further bags on the same spot. With `keepInventory` on, nothing is dropped and no bag appears.
+
+- **Opening.** Right-click the bag. One left on the [frontier](ownership-trade.md#safe-zones-and-the-frontier) opens for anyone. One left inside a safe zone opens only for the player who died, and says so to anyone else. Which it is was fixed at the death: a marked player's bag is open wherever they died, and a claim that later lapses or appears changes nothing.
+- **Take only.** Goods come out and never go in, by hand or by hopper. An emptied bag vanishes.
+- **Tiers.** The most valuable single item sets the tier, never the amount: a **strongbox** for gold, diamond and netherite goods, uranium and refined fuel; a **satchel** for iron and steel goods, firearms and ammunition; a **sack** for everything else. The two lists are the item tags `civilization:strongbox_goods` and `civilization:satchel_goods`.
+- **Decay.** A sack lasts **1 hour**, a satchel **1 day** and a strongbox **1 week** of real time, counted whether or not the area is loaded or the server is running, and the same inside claims. When the goods that set the tier are taken, the bag drops to the tier of what is left and has at most that tier's lifetime remaining. At the end the bag and whatever is still in it are gone. Until then nothing destroys or moves it: not damage, fire, lava, explosions or pistons.
+- **Experience.** Three quarters of the player's experience goes into the bag, and the first player to open it receives it. Experience never sets the tier.
+- **Where it lies.** The bag falls to the ground below the death. A player who falls out of the world leaves it where they last stood.
+
+The bag's name shows its owner and tier. All three tiers share a placeholder look for now: a small hay, brown wool or gilded blackstone block. A bag has no map marker. Bags on moving vessels are untested.
 
 ## Interface
 

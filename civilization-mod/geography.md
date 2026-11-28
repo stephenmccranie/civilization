@@ -94,7 +94,7 @@ Rare, tiny pockets of **Uranium Ore** generate in new chunks throughout the Over
 
 Exposed ore, uranium carried by a player and nearby chests holding Raw Uranium or Uranium Ore emit occasional fine silver tracks that travel about 2½–3½ blocks outward, stay where launched as their source moves and taper at their tips. These cues are visual only.
 
-**Accessory slots:** three slots to the right of the player portrait, above the offhand slot (menu coordinates `(77,8)`, `(77,26)` and `(77,44)`), take only accessory items. They keep their contents through saves and dimension changes and follow normal death drops or keep-inventory. Creative inventory does not show them.
+**Accessory slots:** three slots to the right of the player portrait, above the offhand slot (menu coordinates `(77,8)`, `(77,26)` and `(77,44)`), take only accessory items. They keep their contents through saves and dimension changes; on death their contents go into the [loot bag](survival.md#death-and-the-loot-bag), or stay with keep-inventory. Creative inventory does not show them.
 
 The **Geiger Counter** is a ten-second Assembly Bench job from 1 Glass Pane, 2 Copper Plates, 1 Redstone and 1 Machine Parts. Worn in an accessory slot, it checks loaded sections within 48 blocks once per second; only the wearer hears it, from one click per second at the edge to four per second at the ore. It reveals no direction or coordinates, uses no battery, does not detect raw uranium items and ignores unloaded chunks. No radiation effects exist.
 

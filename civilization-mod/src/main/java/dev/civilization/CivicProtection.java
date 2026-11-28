@@ -68,11 +68,12 @@ public final class CivicProtection {
     @SubscribeEvent public static void attack(net.neoforged.neoforge.event.entity.player.AttackEntityEvent e) {
         if (!(e.getTarget() instanceof Player) && !CivicAccess.allowed(e.getEntity().level(), e.getTarget().blockPosition(), e.getEntity())) e.setCanceled(true);
     }
+    // A loot bag decides for itself who may open it, wherever it lies.
     @SubscribeEvent public static void interactEntity(PlayerInteractEvent.EntityInteract e) {
-        if (!CivicAccess.allowed(e.getLevel(), e.getTarget().blockPosition(), e.getEntity())) e.setCanceled(true);
+        if (!(e.getTarget() instanceof LootBagEntity) && !CivicAccess.allowed(e.getLevel(), e.getTarget().blockPosition(), e.getEntity())) e.setCanceled(true);
     }
     @SubscribeEvent public static void preciseEntity(PlayerInteractEvent.EntityInteractSpecific e) {
-        if (!CivicAccess.allowed(e.getLevel(), e.getTarget().blockPosition(), e.getEntity())) e.setCanceled(true);
+        if (!(e.getTarget() instanceof LootBagEntity) && !CivicAccess.allowed(e.getLevel(), e.getTarget().blockPosition(), e.getEntity())) e.setCanceled(true);
     }
     @SubscribeEvent public static void damage(net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent e) {
         if (!(e.getEntity() instanceof Player) && e.getSource().getEntity() instanceof Player player
