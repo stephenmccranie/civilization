@@ -73,7 +73,34 @@ public final class Foam extends Particle {
         }
         var water = level.getFluidState(at);
         if (!water.is(FluidTags.WATER) || level.getFluidState(at.above()).is(FluidTags.WATER)) return Double.NaN;
-        return at.getY() + water.getHeight(level, at);
+        if (water.isSource()) return at.getY() + water.getOwnHeight();
+        // Running water slopes between the corners of its block, each drawn at a height shared with its neighbours
+        float own = water.getOwnHeight(), north = beside(level, at.north()), south = beside(level, at.south()), east = beside(level, at.east()), west = beside(level, at.west());
+        double alongX = x - at.getX(), alongZ = z - at.getZ();
+        return at.getY() + Mth.lerp2(alongX, alongZ, corner(level, own, north, west, at.north().west()), corner(level, own, north, east, at.north().east()),
+                corner(level, own, south, west, at.south().west()), corner(level, own, south, east, at.south().east()));
+    }
+
+    /** The height a block lends the corners it shares, as the game draws water: its own water's, full under more water, none for open space, and no part in it for a solid block. */
+    private static float beside(ClientLevel level, BlockPos at) {
+        var state = level.getBlockState(at);
+        if (state.getFluidState().is(FluidTags.WATER)) return level.getFluidState(at.above()).is(FluidTags.WATER) ? 1 : state.getFluidState().getOwnHeight();
+        return state.isSolid() ? -1 : 0;
+    }
+
+    /** The height of the corner a block of water shares with two neighbours and the block diagonally between them, as the game draws it: nearly full water outweighs shallow tenfold. */
+    private static float corner(ClientLevel level, float own, float one, float other, BlockPos diagonal) {
+        if (one >= 1 || other >= 1) return 1;
+        float between = one > 0 || other > 0 ? beside(level, diagonal) : -1;
+        if (between >= 1) return 1;
+        float sum = 0, weight = 0;
+        for (float height : new float[]{own, one, other, between}) {
+            if (height < 0) continue;
+            float counts = height >= .8f ? 10 : 1;
+            sum += height * counts;
+            weight += counts;
+        }
+        return sum / weight;
     }
 
     /**

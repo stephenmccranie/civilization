@@ -19,8 +19,9 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
  * White water, seen and heard by one rule: wherever the surface of the water drops to lower water beside it, as over
- * a step in a river's bed or down a fall, however that water came to be there. There {@link Foam} is churned where
- * the water lands, thrown on the way it runs, and poured down the face of a fall, and the water rushes. All the water falling
+ * a step in a river's bed or down a fall, however that water came to be there. There the water is white from the
+ * brink down: {@link Foam} is churned on the water as it goes over, poured down the face it falls and churned thick
+ * where it lands, thrown on the way it runs, and the water rushes. All the water falling
  * near the listener, by how far it falls, is also what rumbles: one step does not, a run of rapids begins to, and a
  * cascade or a sheer fall rumbles deep and is heard from much further than its rush. So a steep river is white and
  * loud where a lowland one is neither, and a great fall is heard before it is seen. The water is what the client has
@@ -35,8 +36,9 @@ public final class WhiteWater {
     private static final double FOAMS = 48;
     /** Blocks a second at which foam is thrown the way its water runs. */
     private static final double THROWN = .6;
-    /** Patches of foam poured on each block of a fall's face, a block wide. */
+    /** Patches of foam poured on each block of a fall's face, a block wide, and laid each sweep on each block of water going over a brink. */
     private static final double POURS = 3;
+    private static final int OVER = 3;
     /** Blocks at which the rush and the rumble are heard at half their strength close by. */
     private static final double RUSH_CARRIES = 12, RUMBLE_CARRIES = 32;
     /** Blocks of drop beyond which water rushes no louder, and beyond which it rumbles no louder. */
@@ -132,15 +134,19 @@ public final class WhiteWater {
                 rushHearing.add(Math.min(drop, RUSHES) / (1 + away2 / (RUSH_CARRIES * RUSH_CARRIES)), x + .5, atY, z + .5);
                 rumbleHearing.add(Math.min(drop, RUMBLES) / (1 + away2 / (RUMBLE_CARRIES * RUMBLE_CARRIES)), x + .5, atY, z + .5);
                 if (away2 > FOAMS * FOAMS || random.nextDouble() >= foams) continue;
-                // Foam where the water lands, thick enough to lie as a white band along the foot, and more the further it fell
-                for (int landed = 4 + Math.min(drop, RUSHES) / 2; landed > 0; landed--) churn(level, x + runs.getStepX(), top - drop, z + runs.getStepZ(), runs);
-                // Foam poured down the face the water falls, from under the brink to the water below: each sweep pours
-                // what the last has fallen clear of, so the face is white from top to foot whatever its height. One
-                // step has next to no face
-                double foot = top - drop + .9, clear = Math.min(top - foot, (2 * REACH + 1) * Foam.FALLS), poured = clear * POURS;
+                // Foam from the brink down: on the water as it goes over, and thick where it lands, the more the further it fell
+                int lowerX = x + runs.getStepX(), lowerZ = z + runs.getStepZ();
+                for (int over = OVER; over > 0; over--) churn(level, x, top, z, runs, random.nextDouble() - .5);
+                for (int landed = 4 + Math.min(drop, RUSHES) / 2; landed > 0; landed--) churn(level, lowerX, top - drop, lowerZ, runs, random.nextDouble() * .6 - .5);
+                // And poured down the face between the two: each sweep pours what the last has fallen clear of, so
+                // a fall is white from brink to foot whatever its height. Water that slopes down to the water below
+                // has next to no face
+                double brink = Foam.surface(level, x + .5 + runs.getStepX() * .45, top + .5, z + .5 + runs.getStepZ() * .45, 0);
+                double foot = Foam.surface(level, lowerX + .5, top - drop + .5, lowerZ + .5, 0);
+                double clear = Math.min(brink - foot, (2 * REACH + 1) * Foam.FALLS), poured = clear * POURS;
                 for (int pours = Mth.floor(poured) + (random.nextDouble() < poured - Mth.floor(poured) ? 1 : 0); pours > 0; pours--) {
                     double aside = random.nextDouble() - .5;
-                    Foam.pour(level, x + .5 + runs.getStepX() * .5 - runs.getStepZ() * aside, top - random.nextDouble() * clear, z + .5 + runs.getStepZ() * .5 + runs.getStepX() * aside,
+                    Foam.pour(level, x + .5 + runs.getStepX() * .5 - runs.getStepZ() * aside, brink - random.nextDouble() * clear, z + .5 + runs.getStepZ() * .5 + runs.getStepX() * aside,
                             runs.getStepX(), runs.getStepZ(), foot, 2.6f, 1.5f);
                     laid++;
                 }
@@ -148,10 +154,10 @@ public final class WhiteWater {
         }
     }
 
-    /** One patch of foam in this block of water, toward the side the water comes from, thrown on the way it runs. */
-    private static void churn(ClientLevel level, int x, int y, int z, Direction runs) {
+    /** One patch of foam in this block of water, {@code along} blocks from its middle the way the water runs, and thrown on that way. */
+    private static void churn(ClientLevel level, int x, int y, int z, Direction runs, double along) {
         var random = level.random;
-        double along = random.nextDouble() * .6 - .5, aside = random.nextDouble() - .5;
+        double aside = random.nextDouble() - .5;
         if (Foam.lay(level, x + .5 + runs.getStepX() * along - runs.getStepZ() * aside, y + .5, z + .5 + runs.getStepZ() * along + runs.getStepX() * aside, 0,
                 runs.getStepX() * THROWN / 20, runs.getStepZ() * THROWN / 20, 25 + random.nextInt(20), 3f, 1.6f)) laid++;
     }
