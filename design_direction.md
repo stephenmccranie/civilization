@@ -20,6 +20,7 @@ The agreed rules and setting, one section per system. "Agreed" means settled, no
 - Hosting budget and active chunk, entity and machine limits before any capacity promise.
 - Deferred ambitions: research progression, provenance, detailed wear, NPC labour, banking, general contracts.
 - Immersion treatment (proposal): world cues first, exact numbers on inspection; a small shared sound and material vocabulary tied to real state; working, stopped and complete states readable without menus; prices, deadlines and protection never hidden for atmosphere.
+- **Proposal: world memory.** One saved record of use, generalising the footstep-worn grass: wheel ruts on travelled ground, soot on walls beside working fires, and buildings on lapsed claims overgrowing into ruins worth salvaging. Visual first. To decide: which traces, whether any affect play, and their storage and bounded work.
 
 ## Setting and material style
 
@@ -101,6 +102,8 @@ These are visual stages, not resource tiers. Precision, scale and command over e
 - Advanced felling and timber hauling, to be designed later; basic felling stands in until then.
 - The Rain Caller's eventual form; tower energy and Survival access; offline production.
 - Weather fronts that carry rain and cloud across districts.
+- **Proposal: wind.** One smooth regional wind, answered by the same server query as rain, that every consumer reads: rain fronts crossing districts, drifting smoke, airship drag, sails and wind chill in the heat field. It would replace the agreed "no wind"; destructive storms stay out. To decide: how it varies with terrain and time, and which consumers come first.
+- **Proposal: seasons.** A yearly swing on ambient temperature: a moving snow line, rivers that freeze and stop boats, meltwater, harvest seasons and winter coal demand. It changes the crop clocks and, since Coal is currency, gives the economy a yearly rhythm. To decide: the year's length against the 60-minute day, which crops and rivers it governs, and whether frozen rivers carry freight.
 
 ## Land, deposits and geography
 
@@ -216,6 +219,7 @@ Towns concentrate production, customers and services: rural farms, mines and for
 
 **Open**
 - Builder's Line length and pace in play, a powered speed boost, shaped pieces, functional blocks and vessels.
+- **Proposal: structural support.** Each material spans a limited distance from its support: timber short, masonry arches further, black steel frames furthest, so steel unlocks monumental building and breaching a wall matters in a siege. Checked only when a block changes, within a bounded neighbourhood. To decide: whether unsupported blocks fall or simply cannot be placed, what happens to existing builds, whether natural terrain and mines are exempt (cave-ins are not agreed), and the spans.
 
 ## Storage, carrying and hauling
 
@@ -267,6 +271,7 @@ Mass, heat capacity and stored fuel energy are separate quantities drawn from sh
 **Open**
 - Dynamic cargo mass and heat aboard moving vessels.
 - Cargo penalties and machine-temperature rules each need approval.
+- **Proposal: rope.** One tension link between two points or bodies, the single primitive behind mooring, towed barges, cable ferries, cranes and hoists, aerial tramways and lifts. To decide: the first use (mooring for freight docking is a candidate), length and strength limits, and how Sable carries it.
 
 ## Transport
 
@@ -298,6 +303,9 @@ Sable is the vehicle physics backend. Controls stay simple and stable, without l
 - Airship controls, hover assistance, live editing and disconnects; lift capacity and cargo mass; emergency reserve, damage and recovery; vessel size and count budgets; nuclear fuel processing and packaging; how extreme speed costs energy.
 - Proposed flight model: finite antigravity lift, mass with centre and inertia, propulsion with force and power limits, quadratic drag against wind-relative airspeed, smooth regional wind. A fixed thrust ceiling may not act as a hidden speed cap.
 - Sable's PolyForm Shield license question is deferred by the owner.
+- **Proposal: river current.** Rivers push whatever floats along their traced course, so downstream travel is nearly free and upstream costs fuel or labour; felled logs could float to a mill as log drives or rafts, one answer to [advanced felling and hauling](#farming-and-weather). The current is read from the river lines the generator already traces, not simulated, so "no hydrology simulation" stands. To decide: strength by river size, rapids and waterfalls, lakes and the sea, whether rowed boats feel it, and loose logs' custody and bounded work.
+- **Proposal: sails.** Wind-driven freight before the Hot-Bulb Engine, slow and at the wind's mercy. It needs the [wind proposal](#farming-and-weather) and a ruling beside "no renewable industrial power": sails would move vessels, never machines.
+- **Proposal: grade-limited rail.** Trains with real mass climb only gentle grades, so passes and valley routes become strategic and surveying a line is play.
 
 ## Currency and trade
 
@@ -332,6 +340,8 @@ Sable is the vehicle physics backend. Controls stay simple and stable, without l
 
 **Open**
 - Item search, destination pins and sharing; recipe-drawer discoverability.
+- **Proposal: industry seen from afar.** Coal smoke rising from working machines and bent by the wind, lit windows and lamps at night, and vessels drawn at Distant Horizons range, so power is read from the landscape. Client presentation of real state only.
+- **Proposal: communication as infrastructure.** Speech and sound carry by distance, bells and whistles signal across a valley, and long-range messages need built things such as telegraph and radio. It would remove global chat. To decide: voice or text, what newcomers and moderation use instead of chat, and each device's range and cost.
 
 ## Conflict
 
@@ -370,5 +380,6 @@ The first custom mob is the **Lacertan**. Its appearance is approved; its gamepl
 
 **Open**
 - Sky power: range, switching, storage, whether charged towers keep working, ownership, payment and outages; other services such as fog clearing.
+- **Proposal: power as a field.** A tower's power weakens with distance and receivers draw on the strength where they stand, with no wires or network; a hand-held bulb glows brighter nearer a tower and is the instrument for reading it. The total drawn never exceeds what is transmitted. To decide with sky power's range and payment.
 - The pyramid's interior ascent, construction, costs and access rights.
 - Formal airship races.
