@@ -350,7 +350,6 @@ Sable is the vehicle physics backend. Controls stay simple and stable, without l
 - **Healing.** Instant healing is removed: totems, enchanted golden apples and healing potions. A Cloth **bandage** heals slowly while its user stands or walks, never while sprinting. Ender pearls, elytra and the mace are removed too.
 - **Gunpowder** is made from refinery sulfur and Coal and goes into both ammunition and breaching charges. Creepers still drop a little, enough for a casual player; most ammunition must depend on sulfur.
 - **Gladiator Pit.** A stone-brick oval arena with two opposed prep rooms where two consenting players fight. Fighters escrow optional item stakes and must both accept the terms; spectators match opposing identical item wagers, with no house cut, odds or currency. A would-be lethal hit is a knockout without death drops, and the winner takes both stakes. Combat is allowed only between the two fighters inside the arena. Unfinished matches refund rather than forfeit.
-- **Pickpocketing** (approved, not built): a player can be pickpocketed from behind.
 - **Firearms.** Four families: a revolver, a repeating rifle, a double-barrel shotgun and a long rifle. The revolver is the Colt Paterson prototype: left-click fires; tap R cocks or reloads when empty, hold R partly reloads; five chambers, slight recoil, server-side projectiles under existing claim and damage rules. Each chamber takes one complete .36 ammunition item.
 
 **Open**
@@ -358,7 +357,6 @@ Sable is the vehicle physics backend. Controls stay simple and stable, without l
 - Breaching: the charge's recipe and sulfur cost, set against what masonry and steel cost the defender; which blocks count as laid masonry. Proposal: fired and cut blocks do; raw stone and cobblestone do not.
 - Keeping defences building-like when the owner may be away, judged in play once breaching is built: thickness and layers cost an attacker the same, and a strongroom inside a house costs no more than a free-standing box.
 - Arena forfeits, rankings, loadouts and wider betting.
-- Pickpocketing item, range, eligible items, cooldown, and interaction with safe zones, the frontier and death.
 
 ## Creatures
 
