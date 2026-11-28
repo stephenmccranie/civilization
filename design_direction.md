@@ -54,14 +54,14 @@ These are visual stages, not resource tiers. Precision, scale and command over e
 - At depletion, walking and basic actions work; mining slows, sprinting and natural healing stop. Starvation alone has a health floor. Hand-foraging is a slow recovery route. Death and relog never refill calories.
 - Death leaves everything carried — inventory, armour, offhand, accessories and a worn pack's contents — in one **loot bag** where the player died; nothing stays with the player. On the frontier anyone can open it; in a powered claim only the player who died can, and which it is is fixed at the death. Respawn keeps calorie state.
 - **Bag tiers.** The most valuable single thing inside sets the tier, never the quantity, and the tier sets the look, told apart at a glance: a stencilled burlap **sack** for food, raw materials, wood and stone tools and building blocks; a leather **satchel** for iron and steel goods, firearms and ammunition; a black-steel **strongbox** with a gold pinstripe for gold, diamond and netherite gear, uranium, refined fuel and charges. Goods are taken from a bag and never put in, so its tier only falls as it is emptied, and an empty bag vanishes.
-- **Bag decay.** Each tier lasts its own time on a steep curve, a strongbox about a week, on server time whether or not the place is loaded and the same inside claims. When the time ends, the bag and whatever is left in it are gone. Until then nothing destroys it: not fire, lava or explosions. No map marks it; the death screen says where the player died.
-- **Experience** goes in the bag, less a share lost to the death.
+- **Bag decay.** A sack lasts an hour, a satchel a day and a strongbox a week, on server time whether or not the place is loaded and the same inside claims. When the time ends, the bag and whatever is left in it are gone. Until then nothing destroys it: not fire, lava or explosions. No map marks it; the death screen says where the player died.
+- **Experience** goes in the bag, less a quarter lost to the death.
 - The full day/night cycle is 60 minutes with vanilla proportions; the tick rate is unchanged.
 
 **Open**
 - Labor and food in real energy: labor is game-scaled (assembly's 5 kcal/s is about 21 kW, far above real human output), while food comes fast, since a whole cow is about 1,000 MJ in two seconds. Real metabolic labor would need a slower food supply.
 - Spawn, starting items and subsistence: a fresh solo player must reach food, tools and claim inputs without existing buyers.
-- Loot bags: sack and satchel lifetimes; the time left when a bag drops a tier; the share of experience lost and who receives the rest; bags in hazardous or inaccessible places. Proposals: an hour, a day and a week; dropping a tier cuts the time left to at most the new tier's lifetime; a quarter of the experience is lost, the first player to open the bag receives the rest, and experience never sets the tier.
+- Loot bags: the time left when a bag drops a tier; who receives the experience; bags in hazardous or inaccessible places. Proposals: dropping a tier cuts the time left to at most the new tier's lifetime; the first player to open the bag receives the experience, which never sets the tier.
 - Respawn: where a player returns and with what health, and repeated deaths.
 
 ## Food and cooking
