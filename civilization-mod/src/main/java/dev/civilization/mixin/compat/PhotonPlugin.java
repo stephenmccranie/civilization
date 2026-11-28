@@ -22,7 +22,7 @@ public final class PhotonPlugin implements IMixinConfigPlugin {
         var file = FMLLoader.getLoadingModList().getModFileById("iris");
         if (file == null) return false;
         if (file.getMods().stream().noneMatch(m -> m.getModId().equals("iris") && m.getVersion().toString().startsWith("1.8.14"))) {
-            log.warn("Shared clouds and river waves inactive: unverified Iris version");
+            log.warn("Shared sky and river waves inactive: unverified Iris version");
             return false;
         }
         try {
@@ -32,7 +32,7 @@ public final class PhotonPlugin implements IMixinConfigPlugin {
         } catch (Exception ex) {
             log.warn("Cannot inspect Iris hook", ex);
         }
-        log.warn("Shared clouds and river waves inactive: incompatible Iris hook signature in {}", target);
+        log.warn("Shared sky and river waves inactive: incompatible Iris hook signature in {}", target);
         return false;
     }
     public void acceptTargets(Set<String> mine, Set<String> others) {}

@@ -65,6 +65,7 @@
     "WheelbarrowHitboxMixin",
     "WeatherClientMixin",
     "WeatherRenderMixin",
+    "LightFloorMixin",
     "InventoryScreenMixin",
     "CreativeInventoryAccessoriesMixin",
     "InventoryRecipeBookMixin",

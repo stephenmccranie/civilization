@@ -90,6 +90,7 @@ These are visual stages, not resource tiers. Precision, scale and command over e
 - Trees grow anywhere suitable, substantially faster in woodland. Every other growable needs its own habitat policy rather than inheriting wheat rules.
 - **Basic felling.** Cutting a log of a natural tree drops every log of that tree at and above the cut, each as if broken by hand; the stump stays and leaves decay. Log buildings never fall. It answers the strongest playtest complaint, chopping one log at a time. The cut takes longer for each log it will fell, a quarter of a log's breaking time per log, so a big tree is real work yet far quicker than chopping it log by log.
 - **Regional weather.** Weather runs in fixed 512×512-block districts — atmosphere, not claims — through one authoritative server query that natural rain, the Rain Caller and later towers all feed. Overworld only. Sleeping changes time, not weather.
+- **The sky shows the weather.** Shaders draw the server's weather, never weather of their own: the place's air temperature and the district's cloud and rain set every cloud layer, the haze, rainbows and shafts of light, the same for every player there; mist lies on the land, and a cave is a cave, at any height.
 - Natural rain lasts 25–35 minutes. Clear spells end with a constant chance over time (mean 12 real hours) and no minimum or maximum, so back-to-back storms and multi-day droughts both happen. Rain only: no lightning, wind, floods or destructive storms; snow is not irrigation.
 - Crops and soil advance only while loaded; district schedules advance with server time; no offline catch-up or forced loading.
 - The **Rain Caller** is a creative/admin prototype with no Survival recipe, since a pocket item would bypass the towers' energy investment. It starts a 30-minute rain in the user's district, or reports that it is already raining. Rain benefits the whole district, with no rain ownership. Tower service will charge fuel only for rain it actually starts or sustains.
@@ -100,6 +101,8 @@ These are visual stages, not resource tiers. Precision, scale and command over e
 - Meltwater and cold-region farming.
 - Advanced felling and timber hauling, to be designed later; basic felling stands in until then.
 - The Rain Caller's eventual form; tower energy and Survival access; offline production.
+- **Proposal: rain seen coming.** Cloud builds over the last minutes of a clear spell, high streaks, then a sheet, then towers, so rain is read from the sky before it falls. It would make rain foreseeable to farmers.
+- The night sky: Photon's galaxy, and how dark nights are, to judge from pictures.
 - Weather fronts that carry rain and cloud across districts.
 - **Proposal: wind.** One smooth regional wind, answered by the same server query as rain, that every consumer reads: rain fronts crossing districts, drifting smoke, airship drag, sails and wind chill in the heat field. It would replace the agreed "no wind"; destructive storms stay out. To decide: how it varies with terrain and time, and which consumers come first.
 - **Proposal: seasons.** A yearly swing on ambient temperature: a moving snow line, rivers that freeze and stop boats, meltwater, harvest seasons and winter coal demand. It changes the crop clocks and, since Coal is currency, gives the economy a yearly rhythm. To decide: the year's length against the 60-minute day, which crops and rivers it governs, and whether frozen rivers carry freight.
@@ -115,6 +118,8 @@ Terrain makes opportunity understandable. One shared region/biome foundation dri
 - **Physical deposits.** Mining removes real coal and pumping lowers real oil. An oil seep above the centre reveals it but holds no reserve. Coal has no clue block: river cuts, cliffs and caves expose some seams. Derricks may stand anywhere above the oil footprint.
 - Ordinary small coal stays hand-mineable for usable Coal; huge veins use [manual mining](#manual-coal-mining).
 - **Uranium** is rare, small, hand-mined ore scattered through suitable frontier rock. Explorers wear a Geiger counter that clicks faster nearby and carry finds personally; value comes after processing. Exposed ore, uranium in hand and chests holding it show sparse silver radiation tracks — a visual cue only.
+- **Darkness.** Where no light reaches it is dark: underground and in any room the sky does not light, a torch, lamp or other light source is required to see, and one held in the hand or dropped lights its surroundings.
+- **Damp caves.** Underground air near water is a mist, thicker the nearer the water, which a light shows and darkness hides, and water drips from the rock there, so water underground is heard and felt before it is found.
 - Three accessory slots beside the player portrait hold wearable role tools and one backpack, never a power ladder.
 - Deposit geography is developed against fresh worlds; existing natural sites need no migration during development.
 
@@ -123,6 +128,7 @@ Terrain makes opportunity understandable. One shared region/biome foundation dri
 - Realised stock, sites per climate, generation cost and depletion in representative worlds.
 - How fresh uranium frontier stays available.
 - World lifespan: reserve horizon and expansion or reset policy before a permanent world, since nothing replenishes finite stock.
+- What else makes a cave damp besides water nearby: rain seeping through shallow rock, a wet climate above, depth. Proposal: wet rock that shines by torchlight, which needs the shader pack to give carried light a highlight.
 
 ## Energy and industry
 
