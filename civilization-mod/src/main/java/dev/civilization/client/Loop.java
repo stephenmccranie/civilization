@@ -32,8 +32,9 @@ final class Loop extends AbstractTickableSoundInstance {
         var sounds = Minecraft.getInstance().getSoundManager();
         boolean sounding = loop != null && sounds.isActive(loop);
         if (!sounding) {
-            // Nothing is started that the player's own volume for this kind of sound would end at once
-            if (level == 0 || Minecraft.getInstance().options.getSoundSourceVolume(source) == 0) return null;
+            // Nothing is started that the player's own volume for all sounds, or for this kind, would not let play
+            var options = Minecraft.getInstance().options;
+            if (level == 0 || options.getSoundSourceVolume(SoundSource.MASTER) == 0 || options.getSoundSourceVolume(source) == 0) return null;
             loop = new Loop(sound, source);
         }
         loop.target = level;

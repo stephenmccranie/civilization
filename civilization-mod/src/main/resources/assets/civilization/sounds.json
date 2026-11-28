@@ -98,8 +98,7 @@
     "subtitle": "subtitles.civilization.hull_wash",
     "sounds": [
       {
-        "name": "civilization:hull_wash",
-        "attenuation_distance": 32
+        "name": "civilization:hull_wash"
       }
     ]
   }

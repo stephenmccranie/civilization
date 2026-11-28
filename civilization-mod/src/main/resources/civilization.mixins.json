@@ -71,7 +71,8 @@
     "ContainerScreenMixin",
     "CraftingScreenMixin",
     "AutoGuiScaleMixin",
-    "ChatSizeMixin"
+    "ChatSizeMixin",
+    "UnderwaterChannelMixin"
   ],
   "injectors": {
     "defaultRequire": 1

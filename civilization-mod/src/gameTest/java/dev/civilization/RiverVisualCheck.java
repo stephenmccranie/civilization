@@ -11,10 +11,11 @@ import net.minecraft.world.level.block.Blocks;
  * the edge in a sloping lip. Its line is handed to the client as the server would send it. Each shot is a run of
  * screenshots two ticks apart; looking south, screen right is west, and looking straight down, screen up is south,
  * so the reach's waves run up the screen, the bend's run up and right, and the exit's and the lip's run right.
- * The still shots repeat views with no line, where Photon's own waves run one way everywhere.
+ * The still shots repeat views with no line, where Photon's own waves run one way everywhere. One view is from under
+ * the reach, and the last is of a fall FALL blocks high built on the bank inside the bend as its shot begins.
  */
 final class RiverVisualCheck {
-    private static final int BEND=40,REACH=36,HALF=7,DEPTH=5,DROP=-11,Y=200,START=120,STEP=110,SETTLE=70;
+    private static final int BEND=40,REACH=36,HALF=7,DEPTH=5,DROP=-11,FALL=16,Y=200,START=120,STEP=110,SETTLE=70;
     private record Shot(String name,double x,double y,double z,float yaw,float pitch,boolean lines,int frames){}
     private static final Shot[] SHOTS={
             new Shot("low",BEND+.5,Y+3,-REACH-3,0,20,true,16),
@@ -23,11 +24,21 @@ final class RiverVisualCheck {
             new Shot("exit",-18.5,Y+7,BEND+.5,0,90,true,3),
             new Shot("rapids",DROP+.5,Y+3,BEND-HALF-3,0,30,true,8),
             new Shot("rapids-low",-2.5,Y+2,BEND+.5,90,25,true,16),
+            new Shot("under",BEND+.5,Y-3.5,-18.5,0,-40,true,3),
             new Shot("reach-still",BEND+.5,Y+7,-18.5,0,90,false,3),
             new Shot("exit-still",-18.5,Y+7,BEND+.5,0,90,false,3),
             new Shot("rapids-still",DROP+.5,Y+3,BEND-HALF-3,0,30,false,8),
-            new Shot("low-still",BEND+.5,Y+3,-REACH-3,0,20,false,16)};
-    private static int ticks,laid;
+            new Shot("low-still",BEND+.5,Y+3,-REACH-3,0,20,false,16),
+            new Shot("fall",20.5,Y+6,-1.5,75,-5,false,16)};
+    private static int ticks,laid,churned,muffled;
+    /** A basin of water nine blocks wide on a stone tower, open to the east, where it pours over and falls to the bank: built already falling, so the shot is of a fall that has settled. */
+    private static void fall(net.minecraft.server.MinecraftServer server){server.execute(()->{var l=server.overworld();var pos=new BlockPos.MutableBlockPos();
+        for(int x=-5;x<=-1;x++)for(int z=-13;z<=-3;z++)for(int y=Y+1;y<=Y+FALL;y++){
+            boolean basin=y==Y+FALL&&x>-5&&z>-13&&z<-3;
+            l.setBlock(pos.set(x,y,z),(basin?Blocks.WATER:Blocks.STONE).defaultBlockState(),3);
+        }
+        for(int z=-12;z<=-4;z++)for(int y=Y+1;y<=Y+FALL;y++)l.setBlock(pos.set(0,y,z),Blocks.WATER.defaultBlockState().setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL,y==Y+FALL?1:8),3);
+        });}
     private static void require(boolean ok,String message){if(!ok)throw new IllegalStateException(message);}
     /** Distance across from the channel's centreline. */
     private static double across(double x,double z){
@@ -60,7 +71,7 @@ final class RiverVisualCheck {
         var p=server.getPlayerList().getPlayers().getFirst();p.setGameMode(GameType.CREATIVE);p.getAbilities().flying=true;p.onUpdateAbilities();
         p.teleportTo(server.overworld(),shot.x,shot.y,shot.z,java.util.Set.of(),shot.yaw,shot.pitch);});}
     static void tick(Minecraft mc){ticks++;var server=mc.getSingleplayerServer();
-        if(ticks==100){mc.options.hideGui=true;mc.options.fov().set(70);TemperatureWashConfig.ENABLED.set(false);mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);server.execute(()->{
+        if(ticks==100){mc.options.hideGui=true;mc.options.fov().set(70);mc.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER).set(.3);TemperatureWashConfig.ENABLED.set(false);mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);server.execute(()->{
             var l=server.overworld();
             l.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false,server);l.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(false,server);l.setDayTime(6000);l.setWeatherParameters(100000,0,false,false);
             int lo=-REACH-HALF-6,hi=BEND+HALF+6;var pos=new BlockPos.MutableBlockPos();
@@ -84,17 +95,24 @@ final class RiverVisualCheck {
             com.mojang.logging.LogUtils.getLogger().info("RIVERS VISUAL VERIFIED");mc.stop();return;
         }
         var s=SHOTS[shot];
-        if(at==0){PhotonRivers.accept(mc.level,s.lines?new float[][]{line()}:new float[0][]);view(mc,s);}
+        boolean fall=s.name.equals("fall"),under=s.name.equals("under");
+        if(at==0){PhotonRivers.accept(mc.level,s.lines?new float[][]{line()}:new float[0][]);view(mc,s);if(fall)fall(server);}
         int frame=(at-SETTLE)/2;
         if(at>=SETTLE&&at%2==0&&frame<s.frames)grab(mc,"rivers-"+s.name+"-"+frame+".png");
         // Running water grows foam; water with no current grows none, though foam already afloat lives out its life
-        if(at==0)laid=dev.civilization.client.RiverDrift.laid();
+        if(at==0){laid=dev.civilization.client.RiverDrift.laid();churned=dev.civilization.client.WhiteWater.laid();muffled=dev.civilization.client.Underwater.muffled();}
         if(at==STEP-1){int afloat=dev.civilization.client.Foam.afloat(),grown=dev.civilization.client.RiverDrift.laid()-laid;
             require(s.lines?afloat>30&&grown>30:grown==0,(s.lines?"Foam drifts on the running river":"No foam is laid on water that has no current")+": "+grown+" patches laid and "+afloat+" afloat in "+s.name);
             // The river is heard where it runs, white water where it goes over the drop, and no fall rumbles at a single step
-            float river=dev.civilization.client.WaterSounds.river(),white=dev.civilization.client.WaterSounds.white(),rumble=dev.civilization.client.WaterSounds.rumble();
-            require(s.lines?river>.3f:river==0,(s.lines?"The running river is heard":"Water with no current makes no river sound")+": level "+river+" in "+s.name);
+            float river=dev.civilization.client.RiverDrift.murmur(),white=dev.civilization.client.WhiteWater.rush(),rumble=dev.civilization.client.WhiteWater.rumble();
+            require(s.lines?river>.2f:river==0,(s.lines?"The running river is heard":"Water with no current makes no river sound")+": level "+river+" in "+s.name);
             require(!s.name.startsWith("rapids")||white>.05f&&white<.3f,"White water is heard at the drop, as gently as one step of a block makes it: level "+white+" in "+s.name);
-            require(rumble==0,"A one-block step does not rumble: level "+rumble+" in "+s.name);}
+            require(fall?white>.3f&&rumble>.15f:rumble==0,(fall?"A fall rushes and rumbles":"A one-block step does not rumble")+": rush "+white+" and rumble "+rumble+" in "+s.name);
+            // What is heard as white water is seen as white water, whether or not its river has a line
+            int foamed=dev.civilization.client.WhiteWater.laid()-churned;
+            require(!fall&&!s.name.startsWith("rapids")||foamed>20,"Falling water churns foam where it is heard: "+foamed+" patches in "+s.name);
+            // Only a camera under the water hears the world through it
+            float depth=dev.civilization.client.Underwater.depth();int heard=dev.civilization.client.Underwater.muffled()-muffled;
+            require(depth==(under?1:0)&&(!under||heard>0),"The world is muffled under water and nowhere else: depth "+depth+" with "+heard+" sounds muffled in "+s.name);}
     }
 }

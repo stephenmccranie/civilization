@@ -12,7 +12,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -44,9 +43,9 @@ public final class HullWake {
     private static final int STANDS = 40;
     /** The widest waterline layer read, in blocks; a larger vessel makes no foam. */
     private static final int WIDEST = 1 << 16;
-    /** Blocks a second through the water at which a hull's wash is at its loudest, and blocks from the camera beyond which it is not heard. */
-    private static final double LOUDEST = 10, EARSHOT = 40;
-    private static final SoundEvent WASH = WaterSounds.sound("hull_wash");
+    /** Blocks a second through the water at which a hull's wash is at its loudest, and blocks from the hull at which it is gone. */
+    private static final double LOUDEST = 10, CARRIES = 32;
+    private static final SoundEvent WASH = WaterVoice.sound("hull_wash");
 
     /** One block face of the hull at the waterline: its block in the vessel and the way the face looks. */
     private record Edge(int x, int z, int outX, int outZ) {}
@@ -61,7 +60,7 @@ public final class HullWake {
     /** Patches hulls have laid since the client started. */
     public static int laid() { return laid; }
 
-    /** The level of the loudest wash on the last tick, from none at 0 to full at 1. */
+    /** How hard the hull that washes hardest was washing on the last tick, from not at all at 0 to its loudest at 1. */
     public static float wash() { return washed; }
 
     @SubscribeEvent
@@ -78,26 +77,26 @@ public final class HullWake {
         var camera = mc.gameRenderer.getMainCamera().getPosition();
         washing = 0;
         for (var hull : container.getAllSubLevels()) {
-            double away2 = hull.boundingBox().center(new Vector3d()).distanceSquared(camera.x, camera.y, camera.z);
-            if (!hull.isRemoved() && away2 < REACH * REACH) stir(mc.level, hull, tries, away2 < EARSHOT * EARSHOT);
+            if (!hull.isRemoved() && hull.boundingBox().center(new Vector3d()).distanceSquared(camera.x, camera.y, camera.z) < REACH * REACH) stir(mc.level, hull, tries, camera);
         }
         washed = washing;
     }
 
-    private static void stir(ClientLevel level, ClientSubLevel hull, int tries, boolean heard) {
+    private static void stir(ClientLevel level, ClientSubLevel hull, int tries, Vec3 ear) {
         var box = hull.boundingBox();
         var centre = box.center(new Vector3d());
         double water = Foam.surface(level, centre.x, box.minY() + .5, centre.z, Mth.ceil(box.maxY() - box.minY()) + 1);
         var lines = PhotonRivers.lines(level);
         var now = hull.logicalPose();
         var before = hull.lastPose();
-        // The hull's own motion through the water, heard from where it floats
+        // The hull's own motion through the water, heard from the nearest of the hull: all round a listener aboard
         var within = now.transformPositionInverse(new Vector3d(centre));
         var way = centre.sub(before.transformPosition(within), new Vector3d()).mul(20);
         way.y = 0;
-        float wash = heard && !Double.isNaN(water) ? (float) Mth.clamp((way.sub(RiverCurrent.at(lines, centre.x, centre.z)).length() - STIRS) / (LOUDEST - STIRS), 0, 1) : 0;
+        float wash = Double.isNaN(water) ? 0 : (float) Mth.clamp((way.sub(RiverCurrent.at(lines, centre.x, centre.z)).length() - STIRS) / (LOUDEST - STIRS), 0, 1);
         washing = Math.max(washing, wash);
-        WASHES.compute(hull, (h, loop) -> Loop.sustain(loop, WASH, SoundSource.AMBIENT, wash, .9f + .25f * wash, new Vec3(centre.x, centre.y, centre.z)));
+        var near = new Vec3(Mth.clamp(ear.x, box.minX(), box.maxX()), Mth.clamp(ear.y, box.minY(), box.maxY()), Mth.clamp(ear.z, box.minZ(), box.maxZ()));
+        WASHES.compute(hull, (h, loop) -> WaterVoice.heard(loop, WASH, wash * WaterVoice.carried(near.distanceTo(ear), CARRIES), .9f + .25f * wash, ear, near));
         if (Double.isNaN(water)) return;
         // The height of the water within the vessel, and the layer of its blocks the water stands in
         double line = now.transformPositionInverse(new Vector3d(centre.x, water, centre.z)).y;

@@ -20,10 +20,11 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
- * Foam on water: a patch of flecks lying flat on the surface. It rides the water's current ({@link RiverCurrent}),
- * keeps for a moment whatever motion of its own it was thrown with, slides down where the surface drops and
- * dissolves over its life. A river's drift ({@link RiverDrift}) and a hull's wake ({@link HullWake}) are both laid
- * from it. The client's own: nothing is sent or saved.
+ * Foam on water: a patch of flecks lying on the water's surface and moving with it. Laid on the level surface it
+ * rides the water's current ({@link RiverCurrent}), keeps for a moment whatever motion of its own it was thrown with,
+ * slides down where the surface drops and dissolves over its life. Poured down the face of falling water it falls
+ * with the water to the foot. A river's drift ({@link RiverDrift}), a hull's wake ({@link HullWake}) and white water
+ * ({@link WhiteWater}) are all made of it. The client's own: nothing is sent or saved.
  */
 @EventBusSubscriber(modid = "civilization", value = Dist.CLIENT)
 public final class Foam extends Particle {
@@ -32,15 +33,20 @@ public final class Foam extends Particle {
     /** A fleck's side in blocks: its eight pixels at the 32-pixel block of the pack's textures. */
     private static final float FLECK = .25f;
     /** Ticks a patch takes to appear. */
-    private static final int APPEAR = 10;
+    private static final int APPEAR = 4;
     /** The share of its own motion a patch keeps each tick, as the water takes the rest. */
     private static final double KEEPS = .97;
+    /** Blocks a tick foam falls down the face of falling water. */
+    static final double FALLS = .4;
     private static int afloat, ticked;
 
     // Each fleck: blocks along the patch's motion and across it from the patch's centre, and its opacity
     private final float[] flecks;
     private final TextureAtlasSprite[] sprites;
     private final float strength;
+    // The way the face it falls down looks, for foam poured down one, and the height of that face's foot
+    private final int faceX, faceZ;
+    private final double foot;
     private double ownX, ownZ;
     private float alongX = 1, alongZ;
 
@@ -79,15 +85,28 @@ public final class Foam extends Particle {
     static boolean lay(ClientLevel level, double x, double y, double z, int above, double ownX, double ownZ, int life, float strength, float size) {
         double surface = surface(level, x, y, z, above);
         if (Double.isNaN(surface)) return false;
-        Minecraft.getInstance().particleEngine.add(new Foam(level, x, surface, z, ownX, ownZ, life, strength, size));
+        Minecraft.getInstance().particleEngine.add(new Foam(level, x, surface, z, ownX, ownZ, life, strength, size, 0, 0, 0));
         return true;
     }
 
-    private Foam(ClientLevel level, double x, double y, double z, double ownX, double ownZ, int life, float strength, float size) {
+    /**
+     * Pours a patch down a face of falling water that looks the way (faceX, faceZ), from (x, y, z) on that face to
+     * its foot at the height {@code foot}, appearing as it goes over and whitest as it lands.
+     */
+    static void pour(ClientLevel level, double x, double y, double z, int faceX, int faceZ, double foot, float strength, float size) {
+        // Its life is not what ends it: it is still near its whitest when it reaches the foot
+        int life = 4 * Mth.ceil((y - foot) / FALLS);
+        Minecraft.getInstance().particleEngine.add(new Foam(level, x + faceX * LIFT, y, z + faceZ * LIFT, 0, 0, life, strength, size, faceX, faceZ, foot));
+    }
+
+    private Foam(ClientLevel level, double x, double y, double z, double ownX, double ownZ, int life, float strength, float size, int faceX, int faceZ, double foot) {
         super(level, x, y, z);
         this.ownX = ownX;
         this.ownZ = ownZ;
         this.strength = strength;
+        this.faceX = faceX;
+        this.faceZ = faceZ;
+        this.foot = foot;
         lifetime = life;
         hasPhysics = false;
         heading(ownX, ownZ);
@@ -104,6 +123,8 @@ public final class Foam extends Particle {
         }
     }
 
+    private boolean pouring() { return faceX != 0 || faceZ != 0; }
+
     // The patch lies drawn out along the way it moves, and keeps its heading once it is at rest
     private void heading(double moveX, double moveZ) {
         double speed = Math.sqrt(moveX * moveX + moveZ * moveZ);
@@ -114,6 +135,11 @@ public final class Foam extends Particle {
     public void tick() {
         xo = x; yo = y; zo = z;
         if (age++ >= lifetime) { remove(); return; }
+        if (pouring()) {
+            if (y - FALLS < foot) remove();
+            else setPos(x, y - FALLS, z);
+            return;
+        }
         var flow = RiverCurrent.at(PhotonRivers.lines(level), x, z);
         double moveX = flow.x / 20 + ownX, moveZ = flow.z / 20 + ownZ;
         ownX *= KEEPS;
@@ -129,20 +155,27 @@ public final class Foam extends Particle {
     @Override
     public void render(VertexConsumer buffer, Camera camera, float partial) {
         var eye = camera.getPosition();
-        float px = (float) (Mth.lerp(partial, xo, x) - eye.x), py = (float) (Mth.lerp(partial, yo, y) - eye.y) + LIFT, pz = (float) (Mth.lerp(partial, zo, z) - eye.z);
+        // The patch's plane: along the way it moves and across that, lifted off the water the way the surface looks
+        boolean pouring = pouring();
+        float ax = pouring ? 0 : alongX, ay = pouring ? -1 : 0, az = pouring ? 0 : alongZ;
+        float bx = pouring ? -faceZ : -alongZ, bz = pouring ? faceX : alongX;
+        float px = (float) (Mth.lerp(partial, xo, x) - eye.x), py = (float) (Mth.lerp(partial, yo, y) - eye.y) + (pouring ? 0 : LIFT), pz = (float) (Mth.lerp(partial, zo, z) - eye.z);
         float lived = age + partial, shows = strength * Mth.clamp(lived / APPEAR, 0, 1) * Mth.clamp(1 - lived / lifetime, 0, 1);
-        float hx = alongX * FLECK / 2, hz = alongZ * FLECK / 2;
+        float half = FLECK / 2;
         int light = getLightColor(partial);
         for (int k = 0; k < sprites.length; k++) {
-            float cx = px + alongX * flecks[k * 3] - alongZ * flecks[k * 3 + 1], cz = pz + alongZ * flecks[k * 3] + alongX * flecks[k * 3 + 1];
+            float along = flecks[k * 3], across = flecks[k * 3 + 1];
+            float cx = px + ax * along + bx * across, cy = py + ay * along, cz = pz + az * along + bz * across;
             float alpha = Math.min(1, flecks[k * 3 + 2] * shows);
             var sprite = sprites[k];
             float u0 = sprite.getU0(), u1 = sprite.getU1(), v0 = sprite.getV0(), v1 = sprite.getV1();
-            float[][] corners = {{cx - hx + hz, cz - hz - hx, u0, v0}, {cx - hx - hz, cz - hz + hx, u0, v1}, {cx + hx - hz, cz + hz + hx, u1, v1}, {cx + hx + hz, cz + hz - hx, u1, v0}};
-            // Both faces, so the foam is there from under the water too
+            // Each corner: how far along and across from the fleck's middle, and its place in the sprite
+            float[][] corners = {{-half, -half, u0, v0}, {-half, half, u0, v1}, {half, half, u1, v1}, {half, -half, u1, v0}};
+            // Both faces, so the foam is there from under and behind the water too
             for (int c = 0; c < 8; c++) {
                 float[] corner = corners[c < 4 ? c : 7 - c];
-                buffer.addVertex(corner[0], py, corner[1]).setUv(corner[2], corner[3]).setColor(.84f, .9f, .94f, alpha).setLight(light);
+                buffer.addVertex(cx + ax * corner[0] + bx * corner[1], cy + ay * corner[0], cz + az * corner[0] + bz * corner[1])
+                        .setUv(corner[2], corner[3]).setColor(.84f, .9f, .94f, alpha).setLight(light);
             }
         }
     }
