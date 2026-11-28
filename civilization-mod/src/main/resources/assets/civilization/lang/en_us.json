@@ -27,6 +27,7 @@
   "tooltip.civilization.fertilizer": "Growing wheat: +2 wheat · single use",
   "tooltip.civilization.ration": "3 loaves in one inventory slot",
   "message.civilization.already_fertilized": "Already fertilized for this harvest.",
+  "message.civilization.pearl_not_thrown": "An ender pearl can't be thrown.",
   "block.civilization.brick_kiln": "Kiln",
   "item.civilization.mineral_coal": "Coal",
   "tooltip.civilization.kiln_input": "Clay → bricks · coal-fired",

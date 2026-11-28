@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "game": "minecraft",
-  "versionId": "playtest-0.35.35-1",
+  "versionId": "playtest-0.35.36-1",
   "name": "Civilization Playtest",
   "summary": "Civilization playtest for Prism with automatic managed-pack updates.",
   "dependencies": {
@@ -22,15 +22,15 @@
       "id": "modrinth-COlSi5iR"
     },
     {
-      "path": "mods/civilization-0.35.35-dev.jar",
+      "path": "mods/civilization-0.35.36-dev.jar",
       "hashes": {
-        "sha1": "2a1f967e2bd7507f7859c055500fafe3ebaecfdb",
-        "sha512": "0ae76e106b9b64d9ce2906c82912e48b36c391f25ddf50f23dc27abeb971c5f9024e7c6553373dab9e992df787a182ae13d65a932d797ef93229bf9f2e94aab4"
+        "sha1": "597e3dbbe98b5b31115ab050b76e00c78b321e4f",
+        "sha512": "f9c880b67cce3cc9ac237d767a046ac0a9bbf23629d1921f6fd67f8854776a58c400aa05ec18674744363c694aa753e719da8a629ff2a8db5d7a9ab5524a3b43"
       },
       "downloads": [
-        "https://github.com/stephenmccranie/civilization/releases/download/playtest-0.35.35-1/civilization-0.35.35-dev.jar"
+        "https://github.com/stephenmccranie/civilization/releases/download/playtest-0.35.36-1/civilization-0.35.36-dev.jar"
       ],
-      "fileSize": 8054508,
+      "fileSize": 8055148,
       "id": "civilization"
     },
     {

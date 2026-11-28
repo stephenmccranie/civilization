@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.projectile.ThrownEnderpearl;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -86,11 +87,23 @@ public final class HealingGameTests {
         var evoker = drops(h, EntityType.EVOKER);
         h.assertTrue(evoker.contains(Items.EMERALD) && !evoker.contains(Items.TOTEM_OF_UNDYING), "An evoker still drops emeralds but no totem: " + evoker);
         var enderman = drops(h, EntityType.ENDERMAN);
-        h.assertTrue(enderman.isEmpty(), "An enderman drops no pearl, nor anything else: " + enderman);
+        h.assertTrue(enderman.contains(Items.ENDER_PEARL), "An enderman still drops pearls: " + enderman);
         for (var form : new Item[] {Items.POTION, Items.SPLASH_POTION, Items.LINGERING_POTION, Items.TIPPED_ARROW})
             h.assertTrue(VanillaRetirement.retired(PotionContents.createItemStack(form, Potions.STRONG_HEALING)) && VanillaRetirement.retired(PotionContents.createItemStack(form, Potions.LONG_REGENERATION))
                     && !VanillaRetirement.retired(PotionContents.createItemStack(form, Potions.SWIFTNESS)), "Healing and regeneration are retired in every form, and other potions are not");
         h.assertTrue(!VanillaRetirement.retired(new ItemStack(Items.GOLDEN_APPLE)) && VanillaRetirement.retired(new ItemStack(Items.ENCHANTED_GOLDEN_APPLE)), "Only the enchanted golden apple is retired");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty") public static void aPearlIsKeptAndNeverThrown(GameTestHelper h) {
+        var player = LootBagGameTests.player(h.getLevel(), "thrower", h.absolutePos(new BlockPos(2, 1, 2)).getBottomCenter());
+        var pearls = new ItemStack(Items.ENDER_PEARL, 4);
+        player.setItemInHand(InteractionHand.MAIN_HAND, pearls);
+        player.gameMode.useItem(player, h.getLevel(), pearls, InteractionHand.MAIN_HAND);
+        h.assertTrue(pearls.getCount() == 4 && h.getLevel().getEntitiesOfClass(ThrownEnderpearl.class, player.getBoundingBox().inflate(8)).isEmpty(),
+                "A used pearl stays in the hand and none flies: " + pearls.getCount() + " left");
+        h.assertTrue(!VanillaRetirement.retired(pearls) && h.getLevel().getRecipeManager().byKey(ResourceLocation.withDefaultNamespace("ender_eye")).isPresent(),
+                "A pearl is not retired and still makes an Eye of Ender");
         h.succeed();
     }
 
