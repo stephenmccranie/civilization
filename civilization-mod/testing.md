@@ -10,6 +10,7 @@ Run the smallest check that covers the change, once. Repeat a passing check only
 | Rendering, shaders, HUD, textures, client input | `.\dev.ps1 Visual -Scene <scene>` |
 | Vehicle state across a server restart | `.\dev.ps1 Fixture -Name boat` or `-Name airship` |
 | Coal stock across a server restart or chunk unload | `.\dev.ps1 Fixture -Name coal` |
+| Loot bags across a server restart or chunk unload | `.\dev.ps1 Fixture -Name lootbag` |
 | Heat solver | `.\dev.ps1 Fixture -Name thermal`, and `-Phase physics` for the reference physics checks |
 | Client and server together | `GameTest` plus the relevant scene |
 | Rendering cost or frame pacing | `.\dev.ps1 Perf`, before and after the change ([performance](#performance)) |
@@ -60,6 +61,7 @@ GameTest templates must contain their whole fixture: the suite places tests in a
 | `grassier-grass` | Grass at low and high altitude with Grassier Grass installed |
 | `crafting` | Crafting table output, ingredient use, recipe book and saved shared inputs; a shift-click crafting six logs onto a nearby Pallet past a full Hand, with the action bar naming it; an enchanting table keeping its book and lapis across reopening |
 | `chests` | Single and double chest menus with shift-click conservation |
+| `lootbags` | A sack, a satchel and a strongbox left by deaths, from the front, from behind and from twelve blocks, the strongbox opened and looted down a tier |
 | `inventory` | Player inventory, equipment, offhand, pickup and recipe book; graded ingots dealt by a real mouse drag in the order crossed, and stone from the Pack swapped into a Hand holding torches |
 | `jei` | JEI categories, catalysts and recipe parity, and the **+** placing a crafting recipe through our own transfer handler (needs JEI in `run/mods`) |
 | `civic` | Land controller and trade counter menus, whitelist and quantity input |
@@ -72,6 +74,7 @@ GameTest templates must contain their whole fixture: the suite places tests in a
 | `airship` | Airship assembly, flight controls and rider retention |
 | `weather` | Two clients: local rain beside a dry neighbouring district |
 | `gladiator` | Two clients: arena menus, stakes, knockout and winnings |
+| `logout` | Two clients: a body left on the frontier is struck, taken back over by its owner, then killed for its bag; a last body is left for the server to end after half a minute |
 
 `weather` and `gladiator` start a second hidden client in `runs/peer` that joins once the host writes `runs/peer/ready.txt`. An unknown scene name fails the run.
 
@@ -95,4 +98,5 @@ A fixture runs its phases as separate server processes on one fresh flat world i
 - `boat`: `seed` builds and fuels a loaded boat, then `reload` confirms its cargo and its engine's oil, condition and fuel after a restart, the fuel less only what the running engine has idled away since.
 - `airship`: `seed` assembles a loaded airship, then `reload` confirms its power and cargo after a restart.
 - `coal`: `seed` leaves raw coal in a struck face, piles, a falling and a blocked batch, a cart, a screen and a stored shovel, stopping the server while a chunk is still falling and an undercut pile's fall is still scheduled; `reload` counts every unit after the restart and again after the chunk has unloaded and loaded.
+- `lootbag`: `seed` has three players die in one chunk, leaving a bag with two hours left, one with a moment left and a fresh one; `reload` finds the first intact and the second gone after the restart, then finds only the first after the third's last minute has passed with the chunk unloaded.
 - `thermal`: the [thermal laboratory](heat.md). `check` records heating and cooling at reference stations into `measurements.csv`, and `reload` confirms the field survives a restart. `-Phase physics` runs the reference physics checks. `-Phase manual` opens the laboratory as an interactive server on `localhost:25567` with `/thermal_lab` commands.

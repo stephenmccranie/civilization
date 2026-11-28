@@ -18,9 +18,23 @@ Every tier covers **64 blocks vertically**, from controller Y−32 through Y+31,
 
 Upkeep uses real elapsed time, including logout, unloaded chunks and server downtime. The partly burned Coal cannot be withdrawn but counts toward remaining protection. **At zero reserve protection ends immediately**, with no grace period, and anyone can fuel a dormant, non-overlapping controller to claim the area.
 
+New ground starts protecting **ten real minutes** after it is claimed: the whole claim after an unpowered controller is fuelled, and the added ring after a larger tier is selected. Ground the claim already protected stays protected throughout. Until then the controller's status reads **Protects in** or **Grows in** with the minutes left. Claims fuelled before this rule protect as before.
+
 Protected land lets its owner and whitelist build, break and use facilities; others can walk through and use public trade and controller menus. Unclaimed buildings stay usable and breakable. Level-2 operators bypass land protection for administration, but stock and controller management still enforce access.
 
 Breaking a controller ends its claim and drops its whole remaining Coal; the partly burned piece is not refunded.
+
+## Safe zones and the frontier
+
+A protecting claim is a **safe zone** for everyone inside it, owner, whitelist and visitors alike: no player there can hurt another, by blade, arrow or bullet. Everywhere else is **frontier**, where any player can hurt any other. A hit lands only when attacker and victim both count as on the frontier, so nothing lands into or out of a claim. The server's `pvp` setting and team friendly-fire rules do not decide this.
+
+Hurting another player **marks** the attacker for five real minutes, restarted by each hit that takes health. A marked player counts as on the frontier wherever they stand, and anyone can hit them from anywhere, including from inside a claim; they can themselves hurt only players who count as on the frontier. Hitting a marked player marks the attacker like any other hit, so fighting back marks the victim too. The mark survives logging out. Opponents in a live [Gladiator Pit](gladiator-pit.md) match fight under the pit's rules and are never marked.
+
+**Logging out** on the frontier leaves the player's body standing in the world for **30 seconds**, or until their mark ends if that is later; a marked player's body also stays, until the mark ends, inside a safe zone. An unmarked player in a safe zone leaves at once. A lost connection, a timeout and a kick all count as logging out. The body is still the player: it falls, is pushed, hurt and killed like anyone, and a kill leaves its [loot bag](survival.md#death-and-the-loot-bag) and marks the killer. Logging back in takes the body over where it stands, wounds and all; the owner of a killed body comes back to the respawn screen. Until the body goes the player counts as online and stays in the player list, and the leave message appears when it goes. A player enrolled at a Gladiator Pit leaves at once under the pit's rules. A server restart ends every body where it stands, with everything it carried.
+
+The action bar says **Safe zone**, **Frontier** or **Marked** when a player's standing changes, and tells an attacker whose hit was refused which of the two is in a safe zone.
+
+Only harm attributed to a player follows this rule: a tamed wolf or placed lava still hurts inside a safe zone. Explosions hurt nobody inside a protecting claim, marked or not.
 
 ## Takeover
 
@@ -73,7 +87,7 @@ Terrain is **surveyed automatically** and shared by everyone at the table, saved
 
 ## Protection scope
 
-Protection covers ordinary block breaking and placement, block interactions and tool use, buckets, crop trampling, entity interaction and player-attributed damage, explosions, fire spread and destruction, common mob griefing, pistons across ownership boundaries, and vanilla hopper, dispenser, dropper and fluid movement across boundaries. Automation inside one claim is allowed; crossing a boundary needs matching owners at both ends or both ends unclaimed. Chest, hopper and machine menus, and those of chest boats and chest and hopper minecarts, recheck access on every click, including after whitelist removal or handover; a pack animal's chest is not rechecked once it is open. These are targeted integrations, not a guarantee against arbitrary mods or administrative world edits.
+Protection covers ordinary block breaking and placement, block interactions and tool use, buckets, crop trampling, entity interaction (a [loot bag](survival.md#death-and-the-loot-bag) follows its own rule instead) and player-attributed damage to animals, mobs and other creatures, explosions, fire spread and destruction, common mob griefing, pistons across ownership boundaries, and vanilla hopper, dispenser, dropper and fluid movement across boundaries. Automation inside one claim is allowed; crossing a boundary needs matching owners at both ends or both ends unclaimed. Chest, hopper and machine menus, and those of chest boats and chest and hopper minecarts, recheck access on every click, including after whitelist removal or handover; a pack animal's chest is not rechecked once it is open. These are targeted integrations, not a guarantee against arbitrary mods or administrative world edits.
 
 `civilization_civic` saved data in the Overworld owns identities, whitelists, fuel, stock, held payments and proceeds for all dimensions, so removing a controller cannot remove a pending transaction. Claim lookups use a chunk index; upkeep settles once per second for active claims and at action time, without loading chunks. Mutations run on the server thread. Normal saves are safe; a crash between Minecraft's separate world and player saves is not transactional.
 

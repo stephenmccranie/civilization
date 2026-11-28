@@ -134,6 +134,12 @@ Craft **1 Sulfur + 1 Gravel → 1 Sulfur Blend**, then fire **1 Sulfur Blend →
 
 Vanilla furnace, blast-furnace and smoker processing is disabled, including on existing blocks, and their recipes and drops are removed, as are furnace-minecart crafting and propulsion. A campfire still roasts raw food, three times slower than the stove and for half the calories it adds ([campfire](cooking.md#campfire)). Nonmetal heat recipes run in the Kiln, ores and metals in the [Foundry](manufacturing.md#foundry), food on the [Cooking Stove](cooking.md#cooking-stove). Retired items are hidden from creative tabs and search, and villager offers involving them are removed when accessed. Crafting tables, banners, naming, enchanted books, disenchanting and armor trims keep their vanilla roles, within the [equipment limits](manufacturing.md#acquisition-limits). This is a curated recipe boundary; a datapack can still reintroduce recipes.
 
+## Retired vanilla items
+
+Survival play has no way to come by a retired item: no loot table yields one (chests, creatures, bartering, fishing and gifts are filtered alike), no villager trades in one, and creative tabs, search and JEI hide them. Retired with vanilla coal and the furnaces are the **Totem of Undying**, **Enchanted Golden Apple**, **Ender Pearl**, **Elytra** and **Mace**, and the potions of **Healing** and **Regeneration** in every strength, as bottle, splash, lingering cloud or tipped arrow. The mace has no recipe, and nothing brews into or on from a retired potion. An evoker still drops emeralds and an enderman drops nothing.
+
+Their IDs stay registered, and a stack that already exists or is given by command still works as in vanilla. With no pearls there are no Eyes of Ender, so an End portal cannot be completed.
+
 ## Save compatibility
 
 - The Kiln and Fertilizer Furnace keep the registry IDs `civilization:brick_kiln` and `civilization:fertilizer_retort`, and the furnace's journal events keep their `retort_*` names (for example `retort_structure_broken`).

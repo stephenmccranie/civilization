@@ -25,8 +25,9 @@ public final class CivicService {
         int amount = Math.min(32, Math.min(CivicItems.count(player, KilnContent.MINERAL_COAL.toStack()), (int)((MAX_RESERVE * c.coalUnit - c.energy) / c.coalUnit)));
         if (amount <= 0) return "Bring Coal, or make room in the reserve.";
         if (!CivicItems.exchange(player, KilnContent.MINERAL_COAL.toStack(), amount, ItemStack.EMPTY, 0)) return "Not enough Coal.";
-        if (acquiring) { c.owner = personal(player); c.whitelist.clear(); c.eligibleAt = now + CivicConfig.takeoverMillis(); }
-        c.energy += amount * c.coalUnit; c.lastUpdate = now; c.syncCoal(); d.setDirty(); return "Added " + amount + " Coal. Claim protected.";
+        if (acquiring) c.acquire(personal(player), now);
+        c.energy += amount * c.coalUnit; c.lastUpdate = now; c.syncCoal(); d.setDirty();
+        return "Added " + amount + " Coal. " + (acquiring ? "Protection starts in 10 minutes." : "Claim protected.");
     }
     public static String withdraw(CivicData d, CivicData.Claim c, ServerPlayer player, long now) {
         d.settle(c, now);
@@ -51,8 +52,9 @@ public final class CivicService {
         int old = c.radius, oldHeight = c.height, oldRate = c.upkeep;
         c.radius = tier.radius(); c.height = 64; c.upkeep = tier.upkeep;
         if (d.conflicts(c, now)) { c.radius = old; c.height = oldHeight; c.upkeep = oldRate; return "Expansion overlaps another powered claim."; }
-        c.energy -= energyCost; c.syncCoal(); c.tierChangeAt = now + CivicConfig.TIER_COOLDOWN_MILLIS;
-        d.rebuildIndex(); d.setDirty(); return "Spent " + cost + " coal. Claim: " + tier.width + " x " + tier.width + ", 64 blocks tall. Upkeep: " + tier.upkeep + " coal/hour.";
+        c.energy -= energyCost; c.syncCoal(); c.tierChangeAt = now + CivicConfig.TIER_COOLDOWN_MILLIS; c.resized(old, oldHeight, now);
+        d.rebuildIndex(); d.setDirty(); return "Spent " + cost + " coal. Claim: " + tier.width + " x " + tier.width + ", 64 blocks tall. Upkeep: " + tier.upkeep + " coal/hour."
+                + (now < c.protectsFrom ? " New ground protects in 10 minutes." : "");
     }
     public static String takeover(CivicData d, CivicData.Claim c, ServerPlayer player, long now, int expectedPrice, CivicData.Owner expectedOwner) {
         d.settle(c, now);

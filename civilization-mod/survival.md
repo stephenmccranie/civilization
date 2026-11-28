@@ -1,6 +1,6 @@
 # Survival
 
-Day length, calories, movement, food, inventory limits and the player-facing interface. Crops live in [geography](geography.md#crops-and-harvests), cooking in [cooking](cooking.md), and carrying building blocks in [physics](physics.md#personal-block-carrying).
+Day length, calories, movement, food, inventory limits, death and the player-facing interface. Crops live in [geography](geography.md#crops-and-harvests), cooking in [cooking](cooking.md), and carrying building blocks in [physics](physics.md#personal-block-carrying).
 
 ## Day and night
 
@@ -56,7 +56,9 @@ One server-owned calorie reserve replaces vanilla hunger, saturation and exhaust
 - **Sleep** charges `sleepKcalPerGameHour` on waking, for in-game time in bed including hours skipped when the night passes. There is no idle or offline drain.
 - **Discounts:** [thermal comfort](heat.md#comfort-and-cold) and [cooked meals](cooking.md#meal-benefit) reduce labor and travel costs.
 - **Depletion:** at zero, basic actions continue without debt, mining runs at 25% speed, sprinting and natural healing stop, and starvation alone stops at three hearts; other damage remains dangerous. Eating up to 200 kcal clears depletion. The reserve and depletion persist through death, dimension changes and relog.
-- **Healing** needs enough calories, no depletion and the `naturalRegeneration` game rule. Magical healing keeps its effects, saturation grants no energy, and Peaceful does not refill food or health.
+- **Healing** needs enough calories, no depletion and the `naturalRegeneration` game rule, and stops for 30 seconds after another player's hit takes health; harm from anything else does not pause it. Saturation grants no energy, and Peaceful does not refill food or health.
+- **Bandage:** one Cloth crafts two. Hold use to bind a wound: every two seconds held mend one heart and spend one bandage, for the same 20 kcal per half-heart as natural healing, and holding on starts the next. Its user moves at an eating pace, and sprinting ends the binding with nothing spent. A bandage mends while a fresh wound keeps natural healing waiting; an unhurt player cannot start one, and a player too hungry to pay for the healing is told to eat first.
+- **Removed healing and escapes:** totems of undying, enchanted golden apples, ender pearls, elytra, the mace, and potions of healing and regeneration in every strength and form are [retired](machines.md#retired-vanilla-items). A golden apple keeps its absorption and gives no regeneration. Other potions and enchantments are unchanged, and a beacon still regenerates.
 - Creative, Spectator and invulnerable players pay nothing.
 
 **Emergency foraging:** empty both hands, crouch-right-click eligible natural ground and stay still and crouched for 10 seconds to receive a 25-kcal Foraged Morsel. Moving, changing equipment or any interruption cancels. Foraging is recovery, not efficient provisioning.
@@ -95,6 +97,19 @@ Cows, mooshrooms, pigs, hoglins, sheep, chickens and rabbits drop one raw meat e
 ## Inventory
 
 Ordinary 64-item stacks hold **32**, including custom items; 16-item stacks and unstackable items keep their limits. Building blocks are carried in a single offhand stack ([personal block carrying](physics.md#personal-block-carrying)) and in a worn [backpack](physics.md#backpack). One log, wood, stem or hyphae block (stripped or not) makes one plank, as does one bamboo block.
+
+## Death and the loot bag
+
+A player who dies leaves one **loot bag** where they fell, holding everything they carried: inventory, armour, offhand, accessories and a worn backpack with its contents beside it. Nothing scatters as loose items and no experience orbs drop. A bag holds 54 stacks; a death that drops more leaves further bags on the same spot. With `keepInventory` on, nothing is dropped and no bag appears.
+
+- **Opening.** Right-click the bag. One left on the [frontier](ownership-trade.md#safe-zones-and-the-frontier) opens for anyone. One left inside a safe zone opens only for the player who died, and says so to anyone else. Which it is was fixed at the death: a marked player's bag is open wherever they died, and a claim that later lapses or appears changes nothing.
+- **Take only.** Goods come out and never go in, by hand or by hopper. An emptied bag vanishes.
+- **Tiers.** The most valuable single item sets the tier, never the amount: a **strongbox** for gold, diamond and netherite goods, uranium and refined fuel; a **satchel** for iron and steel goods, firearms and ammunition; a **sack** for everything else. The two lists are the item tags `civilization:strongbox_goods` and `civilization:satchel_goods`.
+- **Decay.** A sack lasts **1 hour**, a satchel **1 day** and a strongbox **1 week** of real time, counted whether or not the area is loaded or the server is running, and the same inside claims. When the goods that set the tier are taken, the bag drops to the tier of what is left and has at most that tier's lifetime remaining. At the end the bag and whatever is still in it are gone. Until then nothing destroys or moves it: not damage, fire, lava, explosions or pistons.
+- **Experience.** Three quarters of the player's experience goes into the bag, and the first player to open it receives it. Experience never sets the tier.
+- **Where it lies.** The bag falls to the ground below the death. A player who falls out of the world leaves it where they last stood.
+
+The tier shows from across a field: a pale burlap sack tied with hemp cord, a brown leather satchel with a flap and shoulder strap, or a black-steel strongbox with a gold pinstripe. The bag stands facing the way its owner faced, and its name shows its owner and tier. A bag has no map marker. Bags on moving vessels are untested.
 
 ## Interface
 

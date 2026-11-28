@@ -69,7 +69,7 @@ final class ItemArtVisualCheck {
    case "buckets" -> java.util.List.of(net.minecraft.world.item.Items.BUCKET,net.minecraft.world.item.Items.WATER_BUCKET,net.minecraft.world.item.Items.MILK_BUCKET,net.minecraft.world.item.Items.POWDER_SNOW_BUCKET,net.minecraft.world.item.Items.COD_BUCKET,net.minecraft.world.item.Items.SALMON_BUCKET,net.minecraft.world.item.Items.PUFFERFISH_BUCKET,net.minecraft.world.item.Items.TROPICAL_FISH_BUCKET,net.minecraft.world.item.Items.AXOLOTL_BUCKET,net.minecraft.world.item.Items.TADPOLE_BUCKET);
    case "parts" -> java.util.List.of(KilnContent.STEEL.get(),KilnContent.MACHINE_PARTS.get(),IndustrialContent.SULFUR.get(),WorkshopContent.CLOTH.get());
    case "sulfur" -> java.util.List.of(KilnContent.MINERAL_COAL.get(),IndustrialContent.SULFUR.get(),net.minecraft.world.item.Items.GOLD_INGOT,WorkshopContent.CLOTH.get());
-   default -> java.util.List.of(net.minecraft.world.item.Items.WHITE_WOOL,WorkshopContent.CLOTH.get(),net.minecraft.world.item.Items.LEATHER,KilnContent.MINERAL_COAL.get());
+   default -> java.util.List.of(net.minecraft.world.item.Items.WHITE_WOOL,WorkshopContent.CLOTH.get(),WorkshopContent.BANDAGE.get(),net.minecraft.world.item.Items.LEATHER,KilnContent.MINERAL_COAL.get());
   };
  }
  private static void shot(Minecraft mc,String name){Screenshot.grab(mc.gameDirectory,prefix+"-"+name+".png",mc.getMainRenderTarget(),m->{});}

@@ -6,7 +6,7 @@ This folder holds the working mod. [Game rules](../design_direction.md) describe
 
 ## Reference
 
-- [Survival](survival.md): day length, calories, movement, food, inventory limits, interface and the energy journal.
+- [Survival](survival.md): day length, calories, movement, food, inventory limits, death and the loot bag, interface and the energy journal.
 - [Machines](machines.md): construction guides, cabinet interface, coal fires and coal budget, production XP, JEI, Kiln and Fertilizer Furnace.
 - [Manufacturing](manufacturing.md): Foundry, town workshops, Assembly Bench, parts, equipment grades and repairs.
 - [Industry](industry.md): coal and oil deposits, the refinery, liquids and pipes, Hot-Bulb Engine and bulk storage.
@@ -43,7 +43,7 @@ Photon is the primary shader target; Bliss and Complementary are secondary check
 
 ### Server connections
 
-Clients and servers need compatible Civilization protocols, not identical builds. The required core channel uses the protocol ID `17/0.35.34-dev`, the identity advertised by the 0.35.34 client, the first to read the outdoor air in the server's weather. Server-only generation, balance and settings changes keep that ID, so existing clients connect without an update. Change it only when packet formats or synchronized content become incompatible; NeoForge then rejects older protocols before play. Client-side fixes still reach players only through a client update. The pack manifest's own `protocol` field is the updater's format and stays `3/0.35.0-dev`, so installed updaters keep accepting new releases.
+Clients and servers need compatible Civilization protocols, not identical builds. The required core channel uses the protocol ID `18/0.35.35-dev`, the identity advertised by the 0.35.35 client, the first to know the loot bag, its menu and the bandage. Server-only generation, balance and settings changes keep that ID, so existing clients connect without an update. Change it only when packet formats or synchronized content become incompatible; NeoForge then rejects older protocols before play. Client-side fixes still reach players only through a client update. The pack manifest's own `protocol` field is the updater's format and stays `3/0.35.0-dev`, so installed updaters keep accepting new releases.
 
 This is a compatibility gate, not authentication or anti-cheat: a modified client can imitate the channel. Account authentication and server access controls are separate. Players install the [Prism playtest client](../modpack/README.md); the host supplies the server address privately.
 

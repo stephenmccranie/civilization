@@ -168,9 +168,10 @@ public class FrontierGameTests {
     }
 
     @GameTest(template = "empty", templateNamespace = "civilization")
-    public static void accessoryDropsWithOrdinaryDeathLoot(GameTestHelper helper) {
+    public static void accessoryGoesIntoTheLootBag(GameTestHelper helper) {
         var player = new FakePlayer(helper.getLevel(), new GameProfile(UUID.randomUUID(), "accessory-death-test"));
         player.setGameMode(GameType.SURVIVAL);
+        player.setPos(helper.absolutePos(new BlockPos(0, 1, 0)).getCenter());
         player.getData(Accessories.INVENTORY).setStackInSlot(2, FrontierContent.GEIGER_COUNTER.toStack());
         var drops = new ArrayList<ItemEntity>();
         var rule = player.level().getGameRules().getRule(GameRules.RULE_KEEPINVENTORY);
@@ -181,8 +182,10 @@ public class FrontierGameTests {
         } finally {
             rule.set(previous, helper.getLevel().getServer());
         }
-        helper.assertTrue(drops.size() == 1 && drops.getFirst().getItem().is(FrontierContent.GEIGER_COUNTER.get()),
-                "Worn accessory follows ordinary survival drops");
+        var bags = helper.getLevel().getEntitiesOfClass(LootBagEntity.class, player.getBoundingBox().inflate(2));
+        helper.assertTrue(bags.size() == 1 && bags.getFirst().contents().countItem(FrontierContent.GEIGER_COUNTER.get()) == 1,
+                "Worn accessory goes into the loot bag with the other drops");
+        bags.forEach(net.minecraft.world.entity.Entity::discard);
         helper.assertTrue(player.getData(Accessories.INVENTORY).getStackInSlot(2).isEmpty(),
                 "Accessory must not also survive as a copied item");
         player.getData(Accessories.INVENTORY).setStackInSlot(2, FrontierContent.GEIGER_COUNTER.toStack());
@@ -195,6 +198,8 @@ public class FrontierGameTests {
         }
         helper.assertTrue(kept.isEmpty() && player.getData(Accessories.INVENTORY).getStackInSlot(2)
                 .is(FrontierContent.GEIGER_COUNTER.get()), "Keep-inventory preserves accessories");
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(LootBagEntity.class, player.getBoundingBox().inflate(2)).isEmpty(),
+                "Keep-inventory leaves no loot bag");
         helper.succeed();
     }
 }

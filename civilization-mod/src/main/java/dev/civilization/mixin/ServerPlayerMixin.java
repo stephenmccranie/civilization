@@ -16,9 +16,11 @@ public abstract class ServerPlayerMixin {
         dev.civilization.NearbyStores.attach(menu,(ServerPlayer)(Object)this);
     }
     @Inject(method="canHarmPlayer",at=@At("HEAD"),cancellable=true)
-    private void civilization$arenaConsent(net.minecraft.world.entity.player.Player other,org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> ci){
+    private void civilization$safeZone(net.minecraft.world.entity.player.Player other,org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> ci){
         var player=(ServerPlayer)(Object)this;
-        if(dev.civilization.ArenaService.opposed(dev.civilization.ArenaData.get(player.server),player,other))ci.setReturnValue(true);
+        boolean allowed=dev.civilization.SafeZone.mayHurt(other,player);
+        if(!allowed)dev.civilization.SafeZone.refuse(other);
+        ci.setReturnValue(allowed);
     }
     @Inject(method="drop(Z)Z",at=@At("HEAD"),cancellable=true)
     private void civilization$dropFromHand(boolean all,org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> ci){

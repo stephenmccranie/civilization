@@ -201,11 +201,12 @@ public final class BackpackGameTests {
         h.succeed();
     }
 
-    @GameTest(template="industrial") public static void deathDropsThePackAndItsContentsSeparately(GameTestHelper h){
+    @GameTest(template="industrial") public static void deathPutsThePackAndItsContentsInTheLootBag(GameTestHelper h){
         var p=player(h);var pack=wear(p);pack.setItem(0,new ItemStack(Items.STONE,10));pack.setItem(1,new ItemStack(Items.APPLE,3));
-        var drops=new ArrayList<ItemEntity>();NeoForge.EVENT_BUS.post(new LivingDropsEvent(p,h.getLevel().damageSources().generic(),drops,false));
-        h.assertTrue(drops.stream().anyMatch(d->d.getItem().is(Items.STONE)&&d.getItem().getCount()==10)&&drops.stream().anyMatch(d->d.getItem().is(Items.APPLE)&&d.getItem().getCount()==3),"The contents drop as ordinary stacks");
-        h.assertTrue(drops.stream().anyMatch(d->d.getItem().is(Backpack.ITEM)&&!BlockCarry.filledContainer(d.getItem()))&&Backpack.worn(p)==null,"The pack drops empty, so it can be picked up again");
-        h.succeed();
+        NeoForge.EVENT_BUS.post(new LivingDropsEvent(p,h.getLevel().damageSources().generic(),new ArrayList<ItemEntity>(),false));
+        var bags=h.getLevel().getEntitiesOfClass(LootBagEntity.class,p.getBoundingBox().inflate(2));h.assertTrue(bags.size()==1,"The death leaves one loot bag");var bag=bags.getFirst().contents();
+        h.assertTrue(bag.countItem(Items.STONE)==10&&bag.countItem(Items.APPLE)==3,"The contents go into the bag as ordinary stacks");
+        h.assertTrue(bag.hasAnyMatching(s->s.is(Backpack.ITEM)&&!BlockCarry.filledContainer(s))&&Backpack.worn(p)==null,"The pack goes in empty, so it can be worn again");
+        bags.forEach(net.minecraft.world.entity.Entity::discard);h.succeed();
     }
 }

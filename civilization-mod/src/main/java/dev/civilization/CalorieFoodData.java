@@ -122,6 +122,16 @@ public final class CalorieFoodData extends FoodData {
         lastRowPosition = position;
     }
 
+    /** Whether a hurt body can pay to mend: fed, and with the price of a health point in reserve. */
+    public boolean canHeal(Player player) { return player.isHurt() && !isDepleted() && reserve.canAfford(CalorieConfig.HEAL.get()); }
+    /** Mends health at the calorie price every healing pays; false when there was nothing to mend or no way to pay. */
+    public boolean heal(Player player, float health, String action) {
+        if (!canHeal(player)) return false;
+        float before = player.getHealth();
+        player.heal(health);
+        spendOther(player, (player.getHealth() - before) * CalorieConfig.HEAL.get(), action);
+        return true;
+    }
     public void spendOther(Player player, double kcal, String action) {
         spendOther(player,kcal,action,"");
     }
@@ -166,13 +176,9 @@ public final class CalorieFoodData extends FoodData {
             if (!maySprint(player)) player.setSprinting(false);
             var hunger = player.getEffect(MobEffects.HUNGER);
             if (hunger != null) spendOther(player, CalorieConfig.HUNGER.get() * (hunger.getAmplifier() + 1.0) / 20.0, "hunger_effect");
-            double healCost = CalorieConfig.HEAL.get();
-            if (!isDepleted() && player.isHurt() && reserve.canAfford(healCost)
-                    && player.level().getGameRules().getBoolean(GameRules.RULE_NATURAL_REGENERATION)) {
+            if (canHeal(player) && player.level().getGameRules().getBoolean(GameRules.RULE_NATURAL_REGENERATION) && !SafeZone.wounded(player, System.currentTimeMillis())) {
                 if (++healingTicks >= 80) {
-                    float before = player.getHealth();
-                    player.heal(1);
-                    spendOther(player, Math.max(0, player.getHealth() - before) * healCost, "natural_heal");
+                    heal(player, 1, "natural_heal");
                     healingTicks = 0;
                 }
             } else healingTicks = 0;

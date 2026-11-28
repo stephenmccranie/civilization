@@ -18,6 +18,7 @@ public final class WorkshopContent {
     public static final DeferredBlock<WorkshopBlock> TANNERY=block("tannery",0), TEXTILE=block("textile_workshop",1), SMITHY=block("smithy",2);
     public static final DeferredBlock<WorkshopBlock> BENCH=block("assembly_bench",3);
     public static final DeferredItem<Item> HIDE=ITEMS.registerSimpleItem("raw_hide"), TANBARK=ITEMS.registerSimpleItem("tanbark"), CLOTH=ITEMS.registerSimpleItem("cloth");
+    public static final DeferredItem<BandageItem> BANDAGE=ITEMS.registerItem("bandage",BandageItem::new);
     public static final DeferredHolder<BlockEntityType<?>,BlockEntityType<WorkshopBlockEntity>> ENTITY=ENTITIES.register("workshop",()->BlockEntityType.Builder.of(WorkshopBlockEntity::new,TANNERY.get(),TEXTILE.get(),SMITHY.get(),BENCH.get()).build(null));
     public static final DeferredHolder<MenuType<?>,MenuType<WorkshopMenu>> MENU=MENUS.register("workshop",()->new MenuType<>(WorkshopMenu::new,FeatureFlags.DEFAULT_FLAGS));
     /** The Tannery's controller cell is mostly open pit and the loom's is its open bench, so light reaches through them;

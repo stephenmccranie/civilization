@@ -19,6 +19,7 @@
     "SharedEnchantingMenuMixin",
     "SharedTableRemovalMixin",
     "ServerPlayerMixin",
+    "LogoutBodyMixin",
     "ServerPlaceRecipeMixin",
     "LatencyPongMixin",
     "CakeMixin",
@@ -51,6 +52,7 @@
     "WorkshopRepairMixin",
     "WorkshopMobMixin",
     "RetiredFurnaceMixin",
+    "RetiredBrewingMixin",
     "RetiredMinecartMixin",
     "LavaPickupMixin"
   ],
