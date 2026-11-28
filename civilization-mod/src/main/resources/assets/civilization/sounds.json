@@ -70,7 +70,7 @@
       }
     ]
   },
-  "river_run": {
+  "ambient.river_run": {
     "subtitle": "subtitles.civilization.river_run",
     "sounds": [
       {
@@ -78,7 +78,7 @@
       }
     ]
   },
-  "white_water": {
+  "ambient.white_water": {
     "subtitle": "subtitles.civilization.white_water",
     "sounds": [
       {
@@ -86,7 +86,7 @@
       }
     ]
   },
-  "falls_rumble": {
+  "ambient.falls_rumble": {
     "subtitle": "subtitles.civilization.falls_rumble",
     "sounds": [
       {
@@ -94,7 +94,7 @@
       }
     ]
   },
-  "hull_wash": {
+  "ambient.hull_wash": {
     "subtitle": "subtitles.civilization.hull_wash",
     "sounds": [
       {

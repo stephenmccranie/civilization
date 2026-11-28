@@ -13,6 +13,9 @@ import net.minecraft.world.phys.Vec3;
  * is and never wholly to one side; how far off the water is tells in its level alone. The voice itself is set far
  * out along that line and does not fade with distance, so the listener's own movement between one tick and the next
  * cannot swing it round them. Each of the sounds of water is a {@link Loop} kept up through {@link #heard}.
+ * A voice is ambience and named as the game names its own, {@code ambient.}: its place is not where its water is, so
+ * anything that works out how a sound reaches the listener from where it is played must leave it alone, and
+ * Sound Physics Remastered leaves ambience alone.
  */
 final class WaterVoice {
     private WaterVoice() {}
@@ -21,9 +24,9 @@ final class WaterVoice {
     /** Blocks overhead a voice is set. */
     private static final double FAR = 32;
 
-    /** A sound of this mod's that only the client knows: nothing registers or sends it. */
+    /** A voice of this mod's that only the client knows: nothing registers or sends it. */
     static SoundEvent sound(String name) {
-        return SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("civilization", name));
+        return SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("civilization", "ambient." + name));
     }
 
     /** The share of its strength a sound of water keeps this far off, when it is gone at {@code carries} blocks. */
