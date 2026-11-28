@@ -54,14 +54,14 @@ These are visual stages, not resource tiers. Precision, scale and command over e
 - At depletion, walking and basic actions work; mining slows, sprinting and natural healing stop. Starvation alone has a health floor. Hand-foraging is a slow recovery route. Death and relog never refill calories.
 - Death leaves everything carried — inventory, armour, offhand, accessories and a worn pack's contents — in one **loot bag** where the player died; nothing stays with the player. On the frontier anyone can open it; in a powered claim only the player who died can, and which it is is fixed at the death. Respawn keeps calorie state.
 - **Bag tiers.** The most valuable single thing inside sets the tier, never the quantity, and the tier sets the look, told apart at a glance: a stencilled burlap **sack** for food, raw materials, wood and stone tools and building blocks; a leather **satchel** for iron and steel goods, firearms and ammunition; a black-steel **strongbox** with a gold pinstripe for gold, diamond and netherite gear, uranium, refined fuel and charges. Goods are taken from a bag and never put in, so its tier only falls as it is emptied, and an empty bag vanishes.
-- **Bag decay.** A sack lasts an hour, a satchel a day and a strongbox a week, on server time whether or not the place is loaded and the same inside claims. When the time ends, the bag and whatever is left in it are gone. Until then nothing destroys it: not fire, lava or explosions. No map marks it; the death screen says where the player died.
-- **Experience** goes in the bag, less a quarter lost to the death.
+- **Bag decay.** A sack lasts an hour, a satchel a day and a strongbox a week, on server time whether or not the place is loaded and the same inside claims. A bag that drops a tier has at most the new tier's lifetime left. When the time ends, the bag and whatever is left in it are gone. Until then nothing destroys it: not fire, lava or explosions. No map marks it; the death screen says where the player died.
+- **Experience** goes in the bag, less a quarter lost to the death. The first player to open the bag receives it, and it never sets the tier.
 - The full day/night cycle is 60 minutes with vanilla proportions; the tick rate is unchanged.
 
 **Open**
 - Labor and food in real energy: labor is game-scaled (assembly's 5 kcal/s is about 21 kW, far above real human output), while food comes fast, since a whole cow is about 1,000 MJ in two seconds. Real metabolic labor would need a slower food supply.
 - Spawn, starting items and subsistence: a fresh solo player must reach food, tools and claim inputs without existing buyers.
-- Loot bags: the time left when a bag drops a tier; who receives the experience; bags in hazardous or inaccessible places. Proposals: dropping a tier cuts the time left to at most the new tier's lifetime; the first player to open the bag receives the experience, which never sets the tier.
+- Loot bags in hazardous or inaccessible places.
 - Respawn: where a player returns and with what health, and repeated deaths.
 
 ## Food and cooking
@@ -316,7 +316,7 @@ Sable is the vehicle physics backend. Controls stay simple and stable, without l
 ## Ownership and access
 
 - Unclaimed land is **frontier**: gathering, building and use without protection, for blocks, goods and people alike. A claim secures a place rather than unlocking gameplay.
-- A powered claim is a **safe zone**: its blocks and stores are protected, and no player inside it can be hurt by another, outside a Gladiator Pit match or a [declared siege](#conflict).
+- A powered claim is a **safe zone**: its blocks and stores are protected, and no player inside it can be hurt by another, outside a Gladiator Pit match or a [declared siege](#conflict). It protects everyone inside, visitors and rivals included. New ground, from a placed or enlarged claim, starts protecting ten minutes later, blocks and people together.
 - No formal groups. Each claim has one owner and an owner-managed username whitelist with full access.
 - The **land controller**, crafted from coal and other resources, holds real coal like a chest. Tiers of 64×64, 128×128 and 256×256 blocks (64 tall) cost 1, 4 and 16 coal per real hour. Changing tier costs 24 hours of the new upkeep and starts a 24-hour cooldown, and is refused if it would empty the reserve.
 - **At zero energy a claim instantly becomes unclaimed.** Structures and goods remain.
@@ -324,7 +324,6 @@ Sable is the vehicle physics backend. Controls stay simple and stable, without l
 
 **Open**
 - The takeover calendar and premium; claim costs and capacity.
-- Safe-zone edges: when a new or resized claim starts protecting, fights across a border, attackers sheltering inside a claim, and what a visitor may do in someone else's.
 - Vehicle access; the automation and protection audit; public-server abuse policy.
 
 ## Information and interface
@@ -340,7 +339,9 @@ Sable is the vehicle physics backend. Controls stay simple and stable, without l
 
 ## Conflict
 
-- **Frontier.** Outside powered claims any player can attack any other, and what the dead carried can be taken from their [loot bag](#people-calories-movement-and-recovery). Powered claims are [safe zones](#ownership-and-access). No worn flag opts in or out.
+- **Frontier.** Outside powered claims any player can attack any other, and what the dead carried can be taken from their [loot bag](#people-calories-movement-and-recovery). Powered claims are [safe zones](#ownership-and-access). No worn flag opts in or out. A hit lands only when attacker and victim both count as on the frontier, so nobody shoots into or out of a claim.
+- **Marked.** Hurting another player marks the attacker for five minutes, restarted by each hit. A marked player counts as on the frontier wherever they stand: they can be hurt inside a claim, and a bag they leave there is open to anyone. Fighting back marks the victim too.
+- **Logging out** on the frontier leaves the player's body in the world for 30 seconds, and a marked player's until the mark ends. In a safe zone the player leaves at once.
 - **Sieges.** A powered claim is raided only by a declared siege. The attacker posts a stake at the claim, the siege is announced with its hour, and the claim can be breached only in the window that follows, so its owner can be there to defend it. Reaching the claim's control point decides it, and an attacker who fails loses the stake to the defender. Large resource installations are siege objectives in the same way, with player-built defences and the installation as control point: the Oil Derrick is the oil control point; it is built section by section from fed materials, and damage removes only the hit section. The coal site's control point must be redesigned now that the drill is retiring.
 - **Breaching.** In a claim under siege, blocks give way only to explosive charges made from refinery sulfur, the sulfur that also makes fertilizer. Every block has a strength, so what a wall is made of and how thick it is set the price of getting through it.
 - **Defences look like buildings.** Realistic, good-looking construction — walls, gates, towers, strongrooms — must be the efficient defence. Layered bunker cubes must never pay.
@@ -353,7 +354,7 @@ Sable is the vehicle physics backend. Controls stay simple and stable, without l
 **Open**
 The first four are settled in this order, each before it is built.
 
-- Frontier: logging out there, vessels and vehicles, pets and livestock, and a new player's first hours.
+- Frontier: vessels and vehicles, pets and livestock, and a new player's first hours.
 - Combat: whether melee stays vanilla beside firearms or one model covers both; armour against bullets, healing in a fight and time to kill; which vanilla enchantments, potions, shields, totems, pearls and elytra survive; firearm families, crafting, ammunition and penetration. Proposal: one health and armour model with firearms deciding most fights, a cheaply armed player still a threat to a well-armed one, and a working workshop replacing a lost kit within an hour.
 - Breaching: strength classes and what sets them, the charge's recipe and sulfur cost, blast shape, what charges cannot touch, tunnelling and water, and repair during and after a siege. Proposal: start from each block's existing blast resistance.
 - Sieges: who may declare one and how often, the stake's size, notice and window lengths and who sets the hour, an ordinary claim's control point, what success transfers, goods and people leaving during notice, unpowered sites, and the relation to mining. Proposals: reaching the control point ends the encounter; a buyout takes the land and leaves the goods while a siege takes what raiders can haul away and leaves the land; the claim's stored energy prices both.
