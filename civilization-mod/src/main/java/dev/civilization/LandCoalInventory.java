@@ -30,10 +30,7 @@ public final class LandCoalInventory implements Container {
         long before = claim.energy;
         long whole = claim.coalSlots.stream().mapToLong(ItemStack::getCount).sum();
         claim.energy = whole * claim.coalUnit + before % claim.coalUnit;
-        if (before == 0 && claim.energy > 0) {
-            claim.owner = CivicService.personal(player); claim.whitelist.clear();
-            claim.lastUpdate = System.currentTimeMillis(); claim.eligibleAt = claim.lastUpdate + CivicConfig.takeoverMillis();
-        }
+        if (before == 0 && claim.energy > 0) claim.acquire(CivicService.personal(player), System.currentTimeMillis());
         data.setDirty();
     }
     @Override public boolean stillValid(Player p) { return p == player && data.claims.get(claim.at) == claim && p.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(claim.at.pos())) <= 64; }

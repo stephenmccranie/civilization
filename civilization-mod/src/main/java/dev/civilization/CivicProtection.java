@@ -64,9 +64,9 @@ public final class CivicProtection {
         for (var pos : resolver.getToPush()) if (!CivicAccess.boundary(level, e.getPos(), pos) || !CivicAccess.boundary(level, pos, pos.relative(direction))) e.setCanceled(true);
         for (var pos : resolver.getToDestroy()) if (!CivicAccess.boundary(level, e.getPos(), pos)) e.setCanceled(true);
     }
+    // Harm between players is decided once, by SafeZone.mayHurt; claims guard every other entity.
     @SubscribeEvent public static void attack(net.neoforged.neoforge.event.entity.player.AttackEntityEvent e) {
-        if(e.getEntity().level() instanceof ServerLevel level&&e.getTarget() instanceof Player target&&ArenaService.opposed(ArenaData.get(level.getServer()),e.getEntity(),target))return;
-        if (!CivicAccess.allowed(e.getEntity().level(), e.getTarget().blockPosition(), e.getEntity())) e.setCanceled(true);
+        if (!(e.getTarget() instanceof Player) && !CivicAccess.allowed(e.getEntity().level(), e.getTarget().blockPosition(), e.getEntity())) e.setCanceled(true);
     }
     @SubscribeEvent public static void interactEntity(PlayerInteractEvent.EntityInteract e) {
         if (!CivicAccess.allowed(e.getLevel(), e.getTarget().blockPosition(), e.getEntity())) e.setCanceled(true);
@@ -74,9 +74,9 @@ public final class CivicProtection {
     @SubscribeEvent public static void preciseEntity(PlayerInteractEvent.EntityInteractSpecific e) {
         if (!CivicAccess.allowed(e.getLevel(), e.getTarget().blockPosition(), e.getEntity())) e.setCanceled(true);
     }
-    @SubscribeEvent public static void projectile(net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent e) {
-        if(e.getEntity().level() instanceof ServerLevel level&&e.getEntity() instanceof Player target&&e.getSource().getEntity() instanceof Player attacker&&ArenaService.opposed(ArenaData.get(level.getServer()),attacker,target))return;
-        if (e.getSource().getEntity() instanceof Player player && !CivicAccess.allowed(e.getEntity().level(), e.getEntity().blockPosition(), player)) e.setInvulnerable(true);
+    @SubscribeEvent public static void damage(net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent e) {
+        if (!(e.getEntity() instanceof Player) && e.getSource().getEntity() instanceof Player player
+                && !CivicAccess.allowed(e.getEntity().level(), e.getEntity().blockPosition(), player)) e.setInvulnerable(true);
     }
     @SubscribeEvent public static void grief(net.neoforged.neoforge.event.entity.EntityMobGriefingEvent e) {
         // Include adjacent targets (doors, crops and blocks reached by a mob standing just outside).

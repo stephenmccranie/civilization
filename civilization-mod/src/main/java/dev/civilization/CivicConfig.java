@@ -20,4 +20,5 @@ public final class CivicConfig {
     public static final int TIER_SWITCH_HOURS = 24;
     public static final long TIER_COOLDOWN_MILLIS = 24 * 3600000L;
     public static final long MOVE_MILLIS = 7 * 86400000L;
+    public static final long PROTECT_DELAY_MILLIS = 10 * 60000L;
 }

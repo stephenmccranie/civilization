@@ -26,13 +26,26 @@ public final class CivicData extends SavedData {
         public int radius = 32, height = 64, upkeep = 1;
         public final Map<UUID, String> whitelist = new LinkedHashMap<>();
         public final net.minecraft.core.NonNullList<ItemStack> coalSlots = net.minecraft.core.NonNullList.withSize(27, ItemStack.EMPTY);
-        public long energy, lastUpdate, eligibleAt, handoverAt, tierChangeAt;
-        public int escrow;
+        public long energy, lastUpdate, eligibleAt, handoverAt, tierChangeAt, protectsFrom;
+        public int escrow, settledRadius, settledHeight;
         public long coalUnit;
-        public boolean contains(BlockPos p) {
+        private boolean within(BlockPos p, int radius, int height) {
             return p.getX() >= at.pos.getX() - radius && p.getX() < at.pos.getX() + radius
                     && p.getZ() >= at.pos.getZ() - radius && p.getZ() < at.pos.getZ() + radius
                     && p.getY() >= at.pos.getY() - height / 2 && p.getY() < at.pos.getY() + height / 2;
+        }
+        public boolean contains(BlockPos p) { return within(p, radius, height); }
+        /** New ground protects only after its delay; ground the claim already protected stays protected. */
+        public boolean protects(BlockPos p, long now) { return contains(p) && (now >= protectsFrom || within(p, settledRadius, settledHeight)); }
+        /** Whoever powers an unpowered claim owns it, and all of its ground is new. */
+        public void acquire(Owner by, long now) {
+            owner = by; whitelist.clear(); lastUpdate = now; eligibleAt = now + CivicConfig.takeoverMillis();
+            settledRadius = settledHeight = 0; protectsFrom = now + CivicConfig.PROTECT_DELAY_MILLIS;
+        }
+        /** After a resize from the given bounds, ground that was not yet protecting waits out the delay. */
+        public void resized(int oldRadius, int oldHeight, long now) {
+            if (now >= protectsFrom) { settledRadius = oldRadius; settledHeight = oldHeight; }
+            if (radius > settledRadius || height > settledHeight) protectsFrom = now + CivicConfig.PROTECT_DELAY_MILLIS;
         }
         /** Keep stack positions stable while reconciling consumed fuel with the authoritative energy reserve. */
         public void syncCoal() {
@@ -97,7 +110,7 @@ public final class CivicData extends SavedData {
         if (chunks == null) return null;
         var candidates = chunks.get(net.minecraft.world.level.ChunkPos.asLong(p.getX() >> 4, p.getZ() >> 4));
         if (candidates == null) return null;
-        for (var claim : candidates) if (claim.contains(p)) { settle(claim, now); if (claim.energy > 0) return claim; }
+        for (var claim : candidates) if (claim.protects(p, now)) { settle(claim, now); if (claim.energy > 0) return claim; }
         return null;
     }
     public boolean conflicts(Claim proposed, long now) {
@@ -183,7 +196,7 @@ public final class CivicData extends SavedData {
             c.radius = Math.clamp(t.getInt("radius"), 8, 128);
             c.height = t.contains("height") ? Math.clamp(t.getInt("height"), 32, 64) : 32;
             c.upkeep = t.contains("upkeep") ? Math.max(1, t.getInt("upkeep")) : c.radius * c.radius / 64;
-            c.tierChangeAt = t.getLong("tierChangeAt");
+            c.tierChangeAt = t.getLong("tierChangeAt"); c.protectsFrom = t.getLong("protectsFrom"); c.settledRadius = t.getInt("settledRadius"); c.settledHeight = t.getInt("settledHeight");
             c.energy = Math.max(0, t.getLong("energy")); c.lastUpdate = t.getLong("lastUpdate");
             c.coalUnit = Math.max(60000, t.getLong("coalUnit")); c.eligibleAt = t.getLong("eligibleAt"); c.handoverAt = t.getLong("handoverAt"); c.escrow = t.getInt("escrow");
             if (t.contains("buyer")) c.buyer = migratedOwner(t.getCompound("buyer"), leaders);
@@ -223,6 +236,7 @@ public final class CivicData extends SavedData {
             var access = new ListTag(); c.whitelist.forEach((id, name) -> { var a = new CompoundTag(); a.putUUID("id", id); a.putString("name", name); access.add(a); }); t.put("whitelist", access);
             net.minecraft.world.ContainerHelper.saveAllItems(t, c.coalSlots, provider);
             t.putLong("tierChangeAt", c.tierChangeAt); t.putLong("energy", c.energy); t.putLong("lastUpdate", c.lastUpdate); t.putLong("coalUnit", c.coalUnit); t.putLong("eligibleAt", c.eligibleAt);
+            t.putLong("protectsFrom", c.protectsFrom); t.putInt("settledRadius", c.settledRadius); t.putInt("settledHeight", c.settledHeight);
             t.putLong("handoverAt", c.handoverAt); t.putInt("escrow", c.escrow); if (c.buyer != null) t.put("buyer", c.buyer.save()); cs.add(t); }
         root.put("claims", cs);
         var ss = new ListTag();

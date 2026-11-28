@@ -12,7 +12,7 @@ One ammunition item loads one chamber; powder and cap are abstracted into it. A 
 
 The server checks the held item, a living player, ammunition, reload state and cooldown before spawning a bullet. Each shot consumes one chamber, plays the firing sound and, after confirmation, kicks the aim up about 1.2 degrees and briefly moves the held model back. Shots are at least 16 ticks apart. The shooter hears one centered sound that cannot shift with movement or view; other players hear it spatially at the firing location.
 
-Bullets fly with gravity and drag, and swept collision checks each tick's whole segment, so fast shots hit targets between endpoints and a solid block stops a bullet before anything behind it. An entity hit deals eight health points (four hearts before armor and damage rules) and removes the bullet; bullets never break or penetrate blocks. Claim access and vanilla player/team damage rules apply. Bullets expire after 60 ticks or on entering unloaded space, never loading chunks; their damage, drag, gravity and age are saved.
+Bullets fly with gravity and drag, and swept collision checks each tick's whole segment, so fast shots hit targets between endpoints and a solid block stops a bullet before anything behind it. An entity hit deals eight health points (four hearts before armor and damage rules) and removes the bullet; bullets never break or penetrate blocks. A bullet hurts a player only under the [safe-zone rule](ownership-trade.md#safe-zones-and-the-frontier), and other creatures only where the shooter has claim access. Bullets expire after 60 ticks or on entering unloaded space, never loading chunks; their damage, drag, gravity and age are saved.
 
 `serverconfig/civilization-firearms.toml`:
 
