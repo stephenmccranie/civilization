@@ -28,7 +28,7 @@ public final class BoatSystem {
     public static final String TAG="civilization_boat";
     public static final int MAX_BLOCKS=4096;
     /** One original 31-block hull with its console remains the one-engine tuning reference. */
-    static final class Drive {volatile UUID pilot;volatile int throttle,steer;volatile long last;volatile double power,mass;volatile int engines;volatile double surface=Double.NaN;}
+    static final class Drive {volatile UUID pilot;volatile int throttle,steer;volatile long last;volatile double power,mass;volatile int engines;volatile double surface=Double.NaN;final RiverFlow.Near rivers=new RiverFlow.Near();}
     private static final Map<UUID,Drive> drives=new java.util.concurrent.ConcurrentHashMap<>();
     public static List<MachineStructure.Part> parts(){var a=new ArrayList<MachineStructure.Part>();for(int x=-2;x<=2;x++)for(int z=-3;z<=3;z++)if(!(Math.abs(x)==2&&Math.abs(z)==3))a.add(new MachineStructure.Part(x,-1,z,"planks",4,Direction.DOWN));return List.copyOf(a);}
     public static ServerSubLevel at(ServerLevel l,BlockPos p){var c=SubLevelContainer.getContainer(l);if(c==null||!c.inBounds(p))return null;var plot=c.getPlot(new ChunkPos(p));return plot!=null&&plot.getSubLevel() instanceof ServerSubLevel s&&isBoat(s)?s:null;}
@@ -82,13 +82,13 @@ public final class BoatSystem {
         if(ship==null){try{launch(l,pos,p);p.displayClientMessage(Component.literal("Vessel launched. Build and start a Hot-Bulb Engine, then use the helm."),false);}catch(IllegalStateException ex){p.displayClientMessage(Component.literal(ex.getMessage()),true);}return;}
         if(!owner(ship,p)||p.position().distanceToSqr(world(ship,pos))>36)return;
         var stack=p.getItemInHand(hand);
-        if(!stack.isEmpty()||p.isShiftKeyDown()){status(ship,p);return;}
+        if(!stack.isEmpty()||p.isShiftKeyDown()){status(ship,p,true);return;}
         var drive=drive(ship);
         if(drive.pilot!=null&&!drive.pilot.equals(p.getUUID())){p.displayClientMessage(Component.literal("Helm is in use."),true);return;}
-        drive.pilot=p.getUUID();drive.last=l.getGameTime();PacketDistributor.sendToPlayer(p,new BoatPayload.State(true));status(ship,p);
+        drive.pilot=p.getUUID();drive.last=l.getGameTime();PacketDistributor.sendToPlayer(p,new BoatPayload.State(true));status(ship,p,false);
     }
     public static void input(ServerPlayer p,int throttle,int steer,boolean exit){for(var s:boats(p.serverLevel())){var d=drives.get(s.getUniqueId());if(d!=null&&p.getUUID().equals(d.pilot)){if(exit){release(d,p);return;}d.throttle=Math.clamp(d.throttle+Math.clamp(throttle,-1,1),-1,2);d.steer=Math.clamp(steer,-1,1);d.last=p.serverLevel().getGameTime();return;}}}
-    private static Drive drive(ServerSubLevel s){return drives.computeIfAbsent(s.getUniqueId(),k->{var d=new Drive();d.throttle=s.getLevel().getBlockState(helm(s)).getOptionalValue(BoatHelmBlock.GEAR).orElse(1)-1;return d;});}
+    static Drive drive(ServerSubLevel s){return drives.computeIfAbsent(s.getUniqueId(),k->{var d=new Drive();d.throttle=s.getLevel().getBlockState(helm(s)).getOptionalValue(BoatHelmBlock.GEAR).orElse(1)-1;return d;});}
     private static String gear(int n){return switch(n){case -1->"REVERSE";case 1->"SLOW";case 2->"FAST";default->"NEUTRAL";};}
     private static void console(ServerSubLevel s,Drive d){
         var l=s.getLevel();var pos=helm(s);var state=l.getBlockState(pos);if(!state.is(BoatContent.HELM.get()))return;
@@ -98,7 +98,16 @@ public final class BoatSystem {
         for(var p:List.of(pos,panel)){var b=l.getBlockState(p);if(!b.is(BoatContent.HELM.get()))continue;var shown=b.setValue(BoatHelmBlock.GEAR,d.throttle+1).setValue(BoatHelmBlock.STEER,d.steer+1);if(shown!=b)l.setBlockAndUpdate(p,shown);}
     }
     static void release(Drive d,ServerPlayer p){d.pilot=null;d.steer=0;if(p!=null)PacketDistributor.sendToPlayer(p,new BoatPayload.State(false));}
-    private static void status(ServerSubLevel s,ServerPlayer p){var d=drive(s);p.displayClientMessage(Component.literal(String.format(Locale.ROOT,"%s | Engines %d | Output %.2f | Mass %.1f | W/S: gear · A/D: steer · Shift: leave helm",gear(d.throttle),d.engines,d.power,d.mass)),true);}
+    /** With no order on the telegraph and nobody at the wheel a vessel lies at anchor. */
+    static boolean anchored(Drive d){return d.throttle==0&&d.pilot==null;}
+    private static String current(ServerSubLevel s,Drive d){
+        var at=world(s,helm(s));var water=RiverCurrent.at(d.rivers.lines,at.x,at.z);if(!Double.isFinite(d.surface)||water.lengthSquared()<.01)return "";
+        var facing=s.getLevel().getBlockState(helm(s)).getOptionalValue(BoatHelmBlock.FACING).orElse(Direction.NORTH);var bow=s.logicalPose().transformNormal(new Vector3d(facing.getStepX(),0,facing.getStepZ()));
+        return String.format(Locale.ROOT," | Current %.1f from %s",water.length(),water.dot(bow)>0?"astern":"ahead");
+    }
+    /** The pilot reads the water itself, so speed and current are told only to someone inspecting the helm. */
+    private static void status(ServerSubLevel s,ServerPlayer p,boolean inspecting){var d=drive(s);var order=anchored(d)?"ANCHORED":gear(d.throttle);
+        p.displayClientMessage(Component.literal(inspecting?String.format(Locale.ROOT,"%s | %.1f blocks/s%s | Engines %d | Output %.2f | Mass %.1f",order,AirshipSystem.speed(s),current(s,d),d.engines,d.power,d.mass):String.format(Locale.ROOT,"%s | Engines %d | Output %.2f | Mass %.1f | W/S: gear · A/D: steer · Shift: leave helm",order,d.engines,d.power,d.mass)),true);}
     static List<OilEngineEntity> engines(ServerSubLevel s){var out=new ArrayList<OilEngineEntity>();for(var holder:s.getPlot().getLoadedChunks())for(BlockEntity entity:holder.getChunk().getBlockEntities().values())if(entity instanceof OilEngineEntity engine)out.add(engine);return out;}
     @SubscribeEvent public static void stopped(ServerStoppedEvent e){drives.clear();}
     @SubscribeEvent public static void tick(ServerTickEvent.Post event){
@@ -109,13 +118,13 @@ public final class BoatSystem {
             if(p==null||!p.isAlive()||p.serverLevel()!=l||!owner(s,p)||p.position().distanceToSqr(w)>36||l.getGameTime()-d.last>15||!l.getBlockState(helm(s)).is(BoatContent.HELM.get()))release(d,p);
             console(s,d);
             d.surface=Double.NaN;
-            var base=BlockPos.containing(w);
+            var base=BlockPos.containing(w);d.rivers.follow(l,base.getX(),base.getZ(),lines->{});
             boolean loaded=true;for(int x=-8;x<=8;x+=8)for(int z=-8;z<=8;z+=8)if(!Chunks.loaded(l,base.offset(x,0,z)))loaded=false;
             if(loaded)for(int y=1;y>=-3;y--){var at=base.offset(0,y,0);var fluid=l.getFluidState(at);if(fluid.is(FluidTags.WATER)){d.surface=at.getY()+fluid.getHeight(l,at);break;}}
             double demand=l.getBlockState(helm(s)).is(BoatContent.HELM.get())&&Double.isFinite(d.surface)?(d.throttle==2?1:d.throttle==1?6.0/14:d.throttle==-1?3.0/14:0):0;
             var engines=engines(s);d.engines=engines.size();d.mass=Math.max(1,s.getMassTracker().getMass());d.power=0;
             if(demand>0)for(var engine:engines)d.power+=engine.requestWork(engine.getBlockPos(),demand);
-            if(p!=null&&d.pilot!=null&&l.getGameTime()%20==0){PacketDistributor.sendToPlayer(p,new BoatPayload.State(true));status(s,p);}
+            if(p!=null&&d.pilot!=null&&l.getGameTime()%20==0){PacketDistributor.sendToPlayer(p,new BoatPayload.State(true));status(s,p,false);}
         }drives.keySet().retainAll(live);
     }
     @SubscribeEvent public static void physics(ForgeSablePrePhysicsTickEvent e){for(var s:boats(e.getPhysicsSystem().getLevel()))step(s,e.getTimeStep());}
@@ -125,7 +134,9 @@ public final class BoatSystem {
         double mass=s.getMassTracker().getMass();if(!Double.isFinite(mass)||mass<=0)return;d.mass=mass;
         var pose=s.logicalPose();var v=body.getLinearVelocity(new Vector3d());var av=body.getAngularVelocity(new Vector3d());var origin=world(s,helm(s));boolean wet=Double.isFinite(d.surface);
         double drag=d.power>0?.8:3;
-        var accel=new Vector3d(-v.x*drag,wet?Math.clamp(11+8*(d.surface+1.1-origin.y)-5*v.y,-25,25):0,-v.z*drag);
+        // Drag pulls the hull towards the water's own motion, so a river carries it; at anchor it holds to the ground.
+        var water=wet&&!anchored(d)?RiverCurrent.at(d.rivers.lines,origin.x,origin.z):new Vector3d();
+        var accel=new Vector3d((water.x-v.x)*drag,wet?Math.clamp(11+8*(d.surface+1.1-origin.y)-5*v.y,-25,25):0,(water.z-v.z)*drag);
         var impulse=pose.transformNormalInverse(accel,new Vector3d()).mul(mass*dt);
         var facing=s.getLevel().getBlockState(helm(s)).getOptionalValue(BoatHelmBlock.FACING).orElse(Direction.NORTH);
         // Each engine supplies fixed thrust. More vessel mass therefore reduces both

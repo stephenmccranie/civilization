@@ -10,7 +10,7 @@ The agreed rules and setting, one section per system. "Agreed" means settled, no
 - No formal jurisdictions. Trade rivalry and politics are central. Safety is bought: a powered claim is a safe zone, and everything outside one is open frontier where players can fight and the dead can be looted. Claims are raided only by declared siege, and loss is what gives goods, land and defences their value.
 - The design target is up to 200 concurrent players, maintained by one human with assistant support. It is a goal, not verified capacity.
 - Gameplay is mostly custom Java; vanilla systems may be reworked or removed when the result is simpler and more intuitive.
-- Immersion matters in every activity: atmosphere, physical interaction and understandable consequences are part of system design, not polish. This alone approves no new meters, minigames, slower actions or simulations.
+- **Felt before told.** The experience is the first measure of every system: natural, intuitive things to interact with that look, sound and move as though they were real, at a quality that is exciting and grand. What a player sees, hears and feels is designed with a system's rules, not added as polish, and a system whose state is learnt only from text is unfinished. The world gives the cue first and exact numbers come on inspection; a small shared sound and material vocabulary is tied to real state; working, stopped and complete states read without a menu. Prices, deadlines and protection are never hidden for atmosphere. This alone approves no new meters, minigames, slower actions or simulations.
 - Out of scope for now: global power networks, elaborate contracts, NPC labour, detailed ecology or chemistry and universal wear.
 
 **Joining.** A client needs a compatible Civilization network protocol, not an identical build; server-only generation, balance and settings changes never force a client update. The protocol version changes only when packets or synchronised content become incompatible, and missing or incompatible installations are rejected at the mod handshake. This is compatibility, not client authentication; client-only graphics mods may differ. The client ships as a Prism instance with a pre-launch updater ([modpack/README.md](modpack/README.md)).
@@ -19,7 +19,7 @@ The agreed rules and setting, one section per system. "Agreed" means settled, no
 - Setting statement, world name and tone.
 - Hosting budget and active chunk, entity and machine limits before any capacity promise.
 - Deferred ambitions: research progression, provenance, detailed wear, NPC labour, banking, general contracts.
-- Immersion treatment (proposal): world cues first, exact numbers on inspection; a small shared sound and material vocabulary tied to real state; working, stopped and complete states readable without menus; prices, deadlines and protection never hidden for atmosphere.
+- **Proposal: world memory.** One saved record of use, generalising the footstep-worn grass: wheel ruts on travelled ground, soot on walls beside working fires, and buildings on lapsed claims overgrowing into ruins worth salvaging. Visual first. To decide: which traces, whether any affect play, and their storage and bounded work.
 
 ## Setting and material style
 
@@ -93,6 +93,7 @@ These are visual stages, not resource tiers. Precision, scale and command over e
 - Trees grow anywhere suitable, substantially faster in woodland. Every other growable needs its own habitat policy rather than inheriting wheat rules.
 - **Basic felling.** Cutting a log of a natural tree drops every log of that tree at and above the cut, each as if broken by hand; the stump stays and leaves decay. Log buildings never fall. It answers the strongest playtest complaint, chopping one log at a time. The cut takes longer for each log it will fell, a quarter of a log's breaking time per log, so a big tree is real work yet far quicker than chopping it log by log.
 - **Regional weather.** Weather runs in fixed 512×512-block districts — atmosphere, not claims — through one authoritative server query that natural rain, the Rain Caller and later towers all feed. Overworld only. Sleeping changes time, not weather.
+- **The sky shows the weather.** Shaders draw the server's weather, never weather of their own: the place's air temperature and the district's cloud and rain set every cloud layer, the haze, rainbows and shafts of light, the same for every player there; mist lies on the land, and a cave is a cave, at any height.
 - Natural rain lasts 25–35 minutes. Clear spells end with a constant chance over time (mean 12 real hours) and no minimum or maximum, so back-to-back storms and multi-day droughts both happen. Rain only: no lightning, wind, floods or destructive storms; snow is not irrigation.
 - Crops and soil advance only while loaded; district schedules advance with server time; no offline catch-up or forced loading.
 - The **Rain Caller** is a creative/admin prototype with no Survival recipe, since a pocket item would bypass the towers' energy investment. It starts a 30-minute rain in the user's district, or reports that it is already raining. Rain benefits the whole district, with no rain ownership. Tower service will charge fuel only for rain it actually starts or sustains.
@@ -103,7 +104,11 @@ These are visual stages, not resource tiers. Precision, scale and command over e
 - Meltwater and cold-region farming.
 - Advanced felling and timber hauling, to be designed later; basic felling stands in until then.
 - The Rain Caller's eventual form; tower energy and Survival access; offline production.
+- **Proposal: rain seen coming.** Cloud builds over the last minutes of a clear spell, high streaks, then a sheet, then towers, so rain is read from the sky before it falls. It would make rain foreseeable to farmers.
+- The night sky: Photon's galaxy, and how dark nights are, to judge from pictures.
 - Weather fronts that carry rain and cloud across districts.
+- **Proposal: wind.** One smooth regional wind, answered by the same server query as rain, that every consumer reads: rain fronts crossing districts, drifting smoke, airship drag, sails and wind chill in the heat field. It would replace the agreed "no wind"; destructive storms stay out. To decide: how it varies with terrain and time, and which consumers come first.
+- **Proposal: seasons.** A yearly swing on ambient temperature: a moving snow line, rivers that freeze and stop boats, meltwater, harvest seasons and winter coal demand. It changes the crop clocks and, since Coal is currency, gives the economy a yearly rhythm. To decide: the year's length against the 60-minute day, which crops and rivers it governs, and whether frozen rivers carry freight.
 
 ## Land, deposits and geography
 
@@ -116,6 +121,8 @@ Terrain makes opportunity understandable. One shared region/biome foundation dri
 - **Physical deposits.** Mining removes real coal and pumping lowers real oil. An oil seep above the centre reveals it but holds no reserve. Coal has no clue block: river cuts, cliffs and caves expose some seams. Derricks may stand anywhere above the oil footprint.
 - Ordinary small coal stays hand-mineable for usable Coal; huge veins use [manual mining](#manual-coal-mining).
 - **Uranium** is rare, small, hand-mined ore scattered through suitable frontier rock. Explorers wear a Geiger counter that clicks faster nearby and carry finds personally; value comes after processing. Exposed ore, uranium in hand and chests holding it show sparse silver radiation tracks — a visual cue only.
+- **Darkness.** Where no light reaches it is dark: underground and in any room the sky does not light, a torch, lamp or other light source is required to see, and one held in the hand or dropped lights its surroundings.
+- **Damp caves.** Underground air near water is a mist, thicker the nearer the water, which a light shows and darkness hides, and water drips from the rock there, so water underground is heard and felt before it is found.
 - Three accessory slots beside the player portrait hold wearable role tools and one backpack, never a power ladder.
 - Deposit geography is developed against fresh worlds; existing natural sites need no migration during development.
 
@@ -124,6 +131,7 @@ Terrain makes opportunity understandable. One shared region/biome foundation dri
 - Realised stock, sites per climate, generation cost and depletion in representative worlds.
 - How fresh uranium frontier stays available.
 - World lifespan: reserve horizon and expansion or reset policy before a permanent world, since nothing replenishes finite stock.
+- What else makes a cave damp besides water nearby: rain seeping through shallow rock, a wet climate above, depth. Proposal: wet rock that shines by torchlight, which needs the shader pack to give carried light a highlight.
 
 ## Energy and industry
 
@@ -219,6 +227,7 @@ Towns concentrate production, customers and services: rural farms, mines and for
 
 **Open**
 - Builder's Line length and pace in play, a powered speed boost, shaped pieces, functional blocks and vessels.
+- **Proposal: structural support.** Each material spans a limited distance from its support: timber short, masonry arches further, black steel frames furthest, so steel unlocks monumental building and breaching a wall matters in a siege. Checked only when a block changes, within a bounded neighbourhood. To decide: whether unsupported blocks fall or simply cannot be placed, what happens to existing builds, whether natural terrain and mines are exempt (cave-ins are not agreed), and the spans.
 
 ## Storage, carrying and hauling
 
@@ -270,6 +279,7 @@ Mass, heat capacity and stored fuel energy are separate quantities drawn from sh
 **Open**
 - Dynamic cargo mass and heat aboard moving vessels.
 - Cargo penalties and machine-temperature rules each need approval.
+- **Proposal: rope.** One tension link between two points or bodies, the single primitive behind mooring, towed barges, cable ferries, cranes and hoists, aerial tramways and lifts. To decide: the first use (mooring for freight docking is a candidate), length and strength limits, and how Sable carries it.
 
 ## Transport
 
@@ -282,6 +292,7 @@ Mass, heat capacity and stored fuel energy are separate quantities drawn from sh
 Sable is the vehicle physics backend. Controls stay simple and stable, without linkages or balance engineering.
 
 - **Rivers** connect farms, mines, workshops and towns to each other and the sea. Mouths, confluences and landings create ports and markets through real deliveries, not assigned bonuses. Terrain must offer connected sea-to-inland routes judged by loaded journeys both ways; not every tributary must be navigable. There is no hydrology simulation.
+- **River current.** A river's water runs downstream at 2 blocks/s in mid-channel, turning with its bends, and falls to still water at the banks; lakes, the sea and placed water are still. It is read from the river lines the generator traces, the same lines the drawn waves follow, not simulated. What it governs is dragged toward the water's motion rather than toward rest, so downstream travel is cheaper and upstream dearer with no change to how engines burn fuel, and the slack water at the banks is where vessels work upstream and land. It governs engine boats first. A vessel in neutral with nobody at the Helm lies at anchor and holds; with a pilot at the Helm in neutral it drifts. Rapids run at the same speed as the rest of the river.
 - **Offshore oil** is the first ocean resource: finite reserves, physical crude delivered inland by river. It never replaces onshore oil as the first route to refined fuel.
 - **Boats** are freeform vessels built around one Helm, with no prefab hull or size band and a 4,096-block safety cap. Owners extend them freely; only the Helm is fixed.
 - Every running **Hot-Bulb Engine** aboard adds fixed thrust, and block mass slows the ship, so larger vessels need more engines. Each engine burns its own refined fuel and oil; the Helm never burns cargo. The engine is a twin-cylinder vertical marine hot-bulb engine of about 1910, not steam or diesel, and runs on refined fuel by design to keep refining in demand. One engine serves boats and land.
@@ -301,6 +312,10 @@ Sable is the vehicle physics backend. Controls stay simple and stable, without l
 - Airship controls, hover assistance, live editing and disconnects; lift capacity and cargo mass; emergency reserve, damage and recovery; vessel size and count budgets; nuclear fuel processing and packaging; how extreme speed costs energy.
 - Proposed flight model: finite antigravity lift, mass with centre and inertia, propulsion with force and power limits, quadratic drag against wind-relative airspeed, smooth regional wind. A fixed thrust ceiling may not act as a hidden speed cap.
 - Sable's PolyForm Shield license question is deferred by the owner.
+- River current beyond engine boats: rowed boats, which need a client release, swimmers and dropped items; faster rapids, which would make heads of navigation but may break loaded journeys both ways; and steering a drifting hull, which today does not answer the wheel.
+- **Proposal: rafts and log drives.** An engineless timber raft steered by a hand sweep, carried downstream by the current and broken up for its timber on arrival as flatboats were, would give the coal tier its river freight; felled logs could float to a mill the same way, one answer to [advanced felling and hauling](#farming-and-weather). To decide: the raft's build and steering labour, and loose logs' custody and bounded work.
+- **Proposal: sails.** Wind-driven freight before the Hot-Bulb Engine, slow and at the wind's mercy. It needs the [wind proposal](#farming-and-weather) and a ruling beside "no renewable industrial power": sails would move vessels, never machines.
+- **Proposal: grade-limited rail.** Trains with real mass climb only gentle grades, so passes and valley routes become strategic and surveying a line is play.
 
 ## Currency and trade
 
@@ -335,6 +350,8 @@ Sable is the vehicle physics backend. Controls stay simple and stable, without l
 
 **Open**
 - Item search, destination pins and sharing; recipe-drawer discoverability.
+- **Proposal: industry seen from afar.** Coal smoke rising from working machines and bent by the wind, lit windows and lamps at night, and vessels drawn at Distant Horizons range, so power is read from the landscape. Client presentation of real state only.
+- **Proposal: communication as infrastructure.** Speech and sound carry by distance, bells and whistles signal across a valley, and long-range messages need built things such as telegraph and radio. It would remove global chat. To decide: voice or text, what newcomers and moderation use instead of chat, and each device's range and cost.
 
 ## Conflict
 
@@ -382,5 +399,6 @@ The first custom mob is the **Lacertan**. Its appearance is approved; its gamepl
 
 **Open**
 - Sky power: range, switching, storage, whether charged towers keep working, ownership, payment and outages; other services such as fog clearing.
+- **Proposal: power as a field.** A tower's power weakens with distance and receivers draw on the strength where they stand, with no wires or network; a hand-held bulb glows brighter nearer a tower and is the instrument for reading it. The total drawn never exceeds what is transmitted. To decide with sky power's range and payment.
 - The pyramid's interior ascent, construction, costs and access rights.
 - Formal airship races.

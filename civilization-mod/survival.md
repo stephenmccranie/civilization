@@ -8,6 +8,21 @@ A full Overworld day/night cycle lasts **60 real minutes at 20 TPS**, with vanil
 
 The default is applied once per world without changing the current time; the `civilization_world_defaults` saved-data marker prevents reapplying it, and explicit NeoForge clock settings are respected. NeoForge saves and synchronizes the rate. Inspect it with `/neoforge day`, change it with `/neoforge day length set 60`, and restore vanilla's 20 minutes with `/neoforge day length set default`.
 
+### Darkness
+
+Where no light reaches it is black: a cave, mine or sealed room shows nothing until a torch, lantern or other light is placed, held or dropped there. Light levels, mob spawning and what each source lights are vanilla's; only what an unlit place looks like changes.
+
+- **With Photon**, the glow the pack gives every place without sky light is removed, and its underground air no longer shows grey in the distance. A held torch lights the rock around the player through the pack's handheld light.
+- **Without shaders**, vanilla's slight lift of every light level toward grey is removed, so the Brightness setting cannot make an unlit place visible; it still brightens whatever a light reaches. LambDynamicLights lights the surroundings of held and dropped sources.
+- Night vision works as in vanilla. Other shader packs keep their own minimum light.
+
+### Damp caves
+
+Underground air is damp near water: fully beside it, less with distance and not at all 24 blocks away, measured to the nearest water in any direction, so a pool, a flooded passage and a river over or beside the rock all count. The client reads it once a second from the chunks it holds.
+
+- **Drips.** Drops form on the rock overhead within 8 blocks of the viewer, fall and splash with vanilla's dripstone drop and its sound, more often the damper the air. They need no shaders.
+- **Mist, with Photon.** Damp air is up to ten times as thick as the pack's underground air, so what lies far off fades sooner. It glows only by the light at the viewer, a held torch or lamp or the block light they stand in, and only as far as such a light carries; without a light it is as black as the rock. Without shaders there is no mist.
+
 ## Calories
 
 One server-owned calorie reserve replaces vanilla hunger, saturation and exhaustion. Defaults:

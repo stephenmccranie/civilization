@@ -36,6 +36,7 @@ public final class PhotonRivers {
     public static volatile boolean patched;
 
     private static Level world;
+    private static float[][] lines = new float[0][];
     private static float[] chords = new float[0];
     private static int[] selected = new int[0];
     private static double selectedX = Double.NaN, selectedZ = Double.NaN;
@@ -67,6 +68,7 @@ public final class PhotonRivers {
 
     /** Keeps the river lines the server sent for this level: points of block x, block z, river above, half-width. */
     public static void accept(Level level, float[][] lines) {
+        PhotonRivers.lines = lines;
         int n = 0;
         for (float[] line : lines) n += line.length / RiverFlow.POINT - 1;
         float[] out = new float[n * CHORD];
@@ -88,6 +90,9 @@ public final class PhotonRivers {
         chords = out;
         selectedX = Double.NaN;
     }
+
+    /** The river lines the server sent for this level, which the water's current is worked out from; none for any other. */
+    public static float[][] lines(Level level) { return level == world ? lines : new float[0][]; }
 
     /** Hands the bound program the chords nearest the camera, each relative to it; locations are -1 where absent. */
     public static void upload(int count, int line, int along) {
@@ -139,6 +144,7 @@ public final class PhotonRivers {
     public static void unload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
         if (event.getLevel() == world) {
             world = null;
+            lines = new float[0][];
             chords = new float[0];
             selected = new int[0];
         }

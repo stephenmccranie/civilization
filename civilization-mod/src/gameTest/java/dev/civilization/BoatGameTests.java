@@ -34,6 +34,26 @@ public final class BoatGameTests {
         h.runAfterDelay(10,()->{try{h.assertTrue(ship.getLevel().getBlockState(helm).getValue(BoatHelmBlock.GEAR)==3,"Unoccupied boat retains gear");h.assertTrue(first.fuel.getFluidAmount()<1000&&first.oil.getFluidAmount()<1000&&second.fuel.getFluidAmount()<1000&&second.oil.getFluidAmount()<1000,"Every physical running engine supplies propulsion and consumes its fluids");h.assertTrue(BoatSystem.engines(ship).size()==2,"Vessel discovers both physical engines");}finally{if(!ship.isRemoved())SubLevelContainer.getContainer(h.getLevel()).removeSubLevel(ship,SubLevelRemovalReason.REMOVED);for(int x=251;x<=253;x++)for(int z=251;z<=253;z++)h.getLevel().setChunkForced(x,z,false);}h.succeed();});
     }
     /**
+     * Launches a hull with no engine on a river 16 blocks wide running east, its telegraph at the given order, and hands on how far east
+     * and how far aside it lies three seconds later. The lines are those a vessel on such a river would hold.
+     */
+    private static void adrift(GameTestHelper h,BlockPos pos,int order,java.util.function.BiConsumer<Double,Double> then){
+        var l=h.getLevel();int cx=pos.getX()>>4,cz=pos.getZ()>>4;for(int x=cx-1;x<=cx+1;x++)for(int z=cz-1;z<=cz+1;z++){l.setChunkForced(x,z,true);l.getChunk(x,z);}
+        var ship=launch(h,pos);var helm=BoatSystem.helm(ship);ship.getLevel().setBlockAndUpdate(helm,ship.getLevel().getBlockState(helm).setValue(BoatHelmBlock.GEAR,order+1));
+        BoatSystem.drive(ship).rivers.lines=new float[][]{{pos.getX()-64,pos.getZ()+.5f,0,8,pos.getX()+64,pos.getZ()+.5f,128,8}};
+        var from=BoatSystem.world(ship,helm);
+        h.runAfterDelay(60,()->{try{var to=BoatSystem.world(ship,helm);then.accept(to.x-from.x,to.z-from.z);}finally{if(!ship.isRemoved())SubLevelContainer.getContainer(l).removeSubLevel(ship,SubLevelRemovalReason.REMOVED);for(int x=cx-1;x<=cx+1;x++)for(int z=cz-1;z<=cz+1;z++)l.setChunkForced(x,z,false);}h.succeed();});
+    }
+    @GameTest(template="empty",templateNamespace="civilization") public static void aRiverCarriesAVesselUnderWay(GameTestHelper h){
+        adrift(h,new BlockPos(4032,100,4160),1,(east,aside)->h.assertTrue(east>3&&east<7&&Math.abs(aside)<1,"In gear with no engine the hull takes up the river's "+RiverCurrent.SPEED+" blocks/s downstream within three seconds: "+String.format("%.2f east, %.2f aside",east,aside)));
+    }
+    @GameTest(template="empty",templateNamespace="civilization") public static void aVesselAtAnchorHoldsAgainstTheRiver(GameTestHelper h){
+        var d=new BoatSystem.Drive();h.assertTrue(BoatSystem.anchored(d),"Neutral with nobody at the wheel is at anchor");
+        d.pilot=java.util.UUID.randomUUID();h.assertTrue(!BoatSystem.anchored(d),"A pilot in neutral drifts");
+        d.pilot=null;d.throttle=1;h.assertTrue(!BoatSystem.anchored(d),"A vessel left in gear is under way");
+        adrift(h,new BlockPos(4032,100,4288),0,(east,aside)->h.assertTrue(Math.abs(east)<.5&&Math.abs(aside)<.5,"In neutral with nobody at the wheel the hull holds in the current: "+String.format("%.2f east, %.2f aside",east,aside)));
+    }
+    /**
      * A walled river reach three blocks deep that steps up a block at x 20: lower water x 0-19, upper water from x 20. Placed still, as
      * generated water is; a rapid is left to flow first, as the river spill rule makes it.
      */
