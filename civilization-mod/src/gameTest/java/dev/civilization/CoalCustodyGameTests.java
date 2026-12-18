@@ -81,7 +81,7 @@ public final class CoalCustodyGameTests {
         var c = new CivicData.Claim();
         c.at = new CivicData.Address(h.getLevel().dimension().location().toString(), a);
         c.owner = new CivicData.Owner(java.util.UUID.randomUUID(), false);
-        c.radius = 3; c.height = 32; c.upkeep = 1; c.coalUnit = 3600000; c.energy = 360000000; c.lastUpdate = System.currentTimeMillis();
+        c.tier = 1; c.energy = 100 * CivicData.Claim.COAL; c.lastUpdate = System.currentTimeMillis();
         c.whitelist.put(member.getUUID(), "coal-miner");
         var data = CivicData.get(h.getLevel().getServer()); data.claims.put(c.at, c); data.rebuildIndex();
         return c;
@@ -200,7 +200,7 @@ public final class CoalCustodyGameTests {
         });
     }
 
-    @GameTest(template = "industrial")
+    @GameTest(template = "industrial", batch = "claim-revokedAccessStopsEveryTransfer")
     public static void revokedAccessStopsEveryTransfer(GameTestHelper h) {
         var a = CoalMiningGameTests.face(h); var l = h.getLevel(); var p = CoalMiningGameTests.player(h, a); var pick = p.getMainHandItem();
         var pile = a.offset(-1, -1, -1); l.setBlockAndUpdate(pile, pile(20));

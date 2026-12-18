@@ -48,17 +48,14 @@ public final class MachinePartBlock extends Block implements WorldlyContainerHol
         var at=part.controller(p,s);var c=Chunks.loaded(l,at)?ModeledMachine.of(l.getBlockEntity(at)):null;
         return c!=null&&c.model()==part.model&&c.front()==s.getValue(CivicBlock.FACING)?c:null;
     }
+    /** A click on any cell acts on the controller as if aimed at it, with the held item or an empty hand. */
     @Override protected InteractionResult useWithoutItem(BlockState s,Level l,BlockPos p,Player player,BlockHitResult hit){
         var c=owner(l,p,s);
-        if(c!=null&&!l.isClientSide&&CivicAccess.allowed(l,p,player)&&CivicAccess.allowed(l,c.entity().getBlockPos(),player)&&c instanceof net.minecraft.world.MenuProvider menu)player.openMenu(menu);
-        return InteractionResult.sidedSuccess(l.isClientSide);
+        return c==null?InteractionResult.PASS:c.entity().getBlockState().useWithoutItem(l,player,hit.withPosition(c.entity().getBlockPos()));
     }
-    /** Construction materials in either hand build from any cell, as from the controller. */
     @Override protected ItemInteractionResult useItemOn(ItemStack stack,BlockState s,Level l,BlockPos p,Player player,InteractionHand hand,BlockHitResult hit){
-        var c=owner(l,p,s);var held=c==null?ItemStack.EMPTY:ModeledMachine.material(c,player,stack);
-        if(held.isEmpty())return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        if(!l.isClientSide)ModeledMachine.build(c,player,held);
-        return ItemInteractionResult.sidedSuccess(l.isClientSide);
+        var c=owner(l,p,s);
+        return c==null?ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION:c.entity().getBlockState().useItemOn(stack,l,player,hand,hit.withPosition(c.entity().getBlockPos()));
     }
     /** Hoppers reach the controller through any cell, with the face they touch: from above, the side or below, never across a claim boundary between that cell and the controller. */
     @Override public WorldlyContainer getContainer(BlockState s,LevelAccessor l,BlockPos p){

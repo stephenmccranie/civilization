@@ -27,7 +27,7 @@ final class CoalMiningVisualCheck {
             for(int x=-1;x<=1;x++)for(int y=100;y<=102;y++)l.setBlockAndUpdate(new BlockPos(x,y,0),CoalMiningContent.FACE.get().defaultBlockState());
             for(int z=-1;z<=3;z++)l.setBlockAndUpdate(new BlockPos(3,100,z),Blocks.RAIL.defaultBlockState());
             l.setBlockAndUpdate(SCREEN,CoalMiningContent.SCREEN.get().defaultBlockState());l.setBlockAndUpdate(STOVE,CookingContent.STATION.get().defaultBlockState());
-            var p=server.getPlayerList().getPlayers().getFirst();p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);p.getInventory().clearContent();select(p,0);p.getInventory().setItem(0,CoalMiningContent.PICK.toStack());EquipmentGrade.apply(p.getMainHandItem(),1000,12345);p.getInventory().setItem(1,CoalMiningContent.SHOVEL.toStack());p.getInventory().setItem(2,CoalMiningContent.CART_ITEM.toStack());p.getInventory().setItem(4,CoalMiningContent.SCREEN_ITEM.toStack());p.getInventory().setItem(5,CoalMiningContent.FACE_ITEM.toStack());CalorieFoodData.of(p).reserve().set(2400);CalorieFoodData.of(p).resetCounters();p.teleportTo(l,.5,100,-3,java.util.Set.of(),0,5);
+            var p=server.getPlayerList().getPlayers().getFirst();p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);p.getInventory().clearContent();select(p,0);p.getInventory().setItem(0,CoalMiningContent.PICK.toStack());EquipmentGrade.apply(p.getMainHandItem(),1000,12345);p.getInventory().setItem(1,CoalMiningContent.SHOVEL.toStack());p.getInventory().setItem(2,CoalMiningContent.CART_ITEM.toStack());CalorieFoodData.of(p).reserve().set(2400);CalorieFoodData.of(p).resetCounters();p.teleportTo(l,.5,100,-3,java.util.Set.of(),0,5);
         });}
         if(ticks==120)aim(server,FACE.getCenter().add(-.25,-.25,-.5));
         if(ticks==125){mc.player.setYRot(mc.player.getYRot()+24);mc.player.setXRot(mc.player.getXRot()-8);}
@@ -46,8 +46,11 @@ final class CoalMiningVisualCheck {
         if(ticks==165)check(server,()->assertFace(server,60,1));
         if(ticks==170)click(mc); // Duplicate input during recovery cannot accelerate the held cadence.
         if(ticks==177)check(server,()->assertFace(server,60,1));
-        if(ticks==180)release(mc);
-        if(ticks==200)check(server,()->assertFace(server,56,2)); // Held input repeated; releasing prevents a third swing.
+        // Release as soon as the server's fresh cooldown shows it took the held second swing: a fixed tick races the
+        // server whenever the client runs a few ticks ahead of it.
+        if(ticks>170&&ticks<200&&mc.options.keyAttack.isDown()&&mc.player.getCooldowns().getCooldownPercent(CoalMiningContent.PICK.get(),0)>.8f)release(mc);
+        if(ticks==200)release(mc);
+        if(ticks==205)check(server,()->assertFace(server,56,2)); // Held input repeated; releasing prevents a third swing.
         if(ticks==210)click(mc);
         if(ticks==213){mc.player.setYRot(mc.player.getYRot()+18);mc.player.setXRot(mc.player.getXRot()-10);}
         if(ticks>=214&&ticks<=224)cameraShape=Math.max(cameraShape,dev.civilization.client.CoalMiningClient.lastSide);
@@ -85,6 +88,9 @@ final class CoalMiningVisualCheck {
             MachineFixture.spark(server.overworld(),true);
             if(!stove.fire.strike(p,true)||!stove.fire.lit())throw new IllegalStateException("Prepared Coal did not light the existing cooking station");verified=true;
         });
+        // Block items ride in the offhand, and a crouching click with anything in hand skips the block, so the screen
+        // and workface items join the inventory only after the crouch-click, for its picture.
+        if(ticks==605)check(server,()->{var p=server.getPlayerList().getPlayers().getFirst();p.getInventory().setItem(4,CoalMiningContent.SCREEN_ITEM.toStack());p.getInventory().setItem(5,CoalMiningContent.FACE_ITEM.toStack());});
         if(ticks==610)mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
         if(ticks==625)shot(mc,"inventory");
         if(ticks==630){mc.player.closeContainer();mc.options.hideGui=true;shaders(false);check(server,()->{var p=server.getPlayerList().getPlayers().getFirst();select(p,0);p.teleportTo(server.overworld(),.5,100,-3,java.util.Set.of(),0,10);});}
@@ -106,8 +112,32 @@ final class CoalMiningVisualCheck {
             if(notchPosition==null||mc.player.position().subtract(notchPosition).horizontalDistance()>.02)throw new IllegalStateException("Idle client was pushed out of the mined notch");
             shot(mc,"notch-no-push");
         }
-        if(ticks>810){if(!verified)throw new IllegalStateException("Server loop acceptance missing");com.mojang.logging.LogUtils.getLogger().info("COAL MINING VISUAL VERIFIED: held repeat cadence, release/GUI guards, camera-only guard, overhead rendered arc, partial synchronized face, exact stock/wear/labor, visible shovel load, native rail push, paced screen, existing Coal consumption, inventory, Photon and shaders disabled, synchronized notch collision without client push-out");mc.stop();}
+        // Heaps: lone piles at every level, a block of full piles that make one heap, a ridge against a wall, then the shovel's load.
+        if(ticks==805){mc.options.hideGui=true;check(server,()->{
+            var l=server.overworld();
+            for(int k=1;k<=CoalHeap.LEVELS;k++)pile(l,new BlockPos(-8+2*k,100,-7),8*k);
+            for(int x=-6;x<=-4;x++)for(int z=-4;z<=-2;z++)pile(l,new BlockPos(x,100,z),x==-5&&z==-3?64:48+8*Math.floorMod(x+z,3));
+            for(int x=3;x<=8;x++)for(int y=100;y<=101;y++)l.setBlockAndUpdate(new BlockPos(x,y,6),Blocks.STONE_BRICKS.defaultBlockState());
+            int[] ridge={40,64,56,64,24};for(int i=0;i<ridge.length;i++)pile(l,new BlockPos(4+i,100,5),ridge[i]);
+            // The camera stands on invisible barriers, over the coal face's top.
+            for(var b:new BlockPos[]{new BlockPos(1,103,-1),new BlockPos(-3,101,-1),new BlockPos(2,101,2)})l.setBlockAndUpdate(b,Blocks.BARRIER.defaultBlockState());
+            var p=server.getPlayerList().getPlayers().getFirst();p.setDeltaMovement(Vec3.ZERO);p.teleportTo(l,1.5,104,-.5,java.util.Set.of(),180,42);
+        });}
+        if(ticks==835){if(!RawCoalPileBlock.class.isInstance(mc.level.getBlockState(new BlockPos(8,100,-7)).getBlock()))throw new IllegalStateException("Heap yard not synchronized");shot(mc,"heaps-yard");}
+        if(ticks==840)check(server,()->server.getPlayerList().getPlayers().getFirst().teleportTo(server.overworld(),-2.5,102,-.5,java.util.Set.of(),135,40));
+        if(ticks==860)shot(mc,"heaps-merged");
+        if(ticks==862)check(server,()->server.getPlayerList().getPlayers().getFirst().teleportTo(server.overworld(),2.5,102,2.5,java.util.Set.of(),-40,30));
+        if(ticks==870)shot(mc,"heaps-wall");
+        if(ticks==875){mc.options.hideGui=false;check(server,()->{var p=server.getPlayerList().getPlayers().getFirst();select(p,1);CoalMiningContent.load(p.getMainHandItem(),6);p.teleportTo(server.overworld(),.5,100,-3,java.util.Set.of(),0,20);});}
+        if(ticks==895)shot(mc,"shovel-6");
+        if(ticks==900)check(server,()->CoalMiningContent.load(server.getPlayerList().getPlayers().getFirst().getMainHandItem(),16));
+        if(ticks==915)shot(mc,"shovel-16");
+        if(ticks==916){mc.options.hideGui=true;mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);check(server,()->server.getPlayerList().getPlayers().getFirst().teleportTo(server.overworld(),.5,100,-3,java.util.Set.of(),60,10));}
+        if(ticks==935)shot(mc,"shovel-third");
+        if(ticks==936){mc.options.setCameraType(CameraType.FIRST_PERSON);mc.options.hideGui=false;}
+        if(ticks>940){if(!verified)throw new IllegalStateException("Server loop acceptance missing");com.mojang.logging.LogUtils.getLogger().info("COAL MINING VISUAL VERIFIED: held repeat cadence, release/GUI guards, camera-only guard, overhead rendered arc, partial synchronized face, exact stock/wear/labor, visible shovel load, native rail push, paced screen, existing Coal consumption, inventory, Photon and shaders disabled, synchronized notch collision without client push-out");mc.stop();}
     }
+    private static void pile(net.minecraft.server.level.ServerLevel l,BlockPos at,int units){l.setBlockAndUpdate(at,CoalMiningContent.PILE.get().defaultBlockState().setValue(RawCoalPileBlock.UNITS,units));}
     private static void select(net.minecraft.server.level.ServerPlayer p,int slot){p.getInventory().selected=slot;p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(slot));}
     private static void assertFace(net.minecraft.server.MinecraftServer s,int cells,int wear){var e=(CoalWorkfaceEntity)s.overworld().getBlockEntity(FACE);if(e==null||Long.bitCount(e.mask())!=cells||s.getPlayerList().getPlayers().getFirst().getMainHandItem().getDamageValue()!=wear)throw new IllegalStateException("Face/contact mismatch: "+(e==null?"missing":Long.bitCount(e.mask()))+" cells, expected "+cells);}
     private static BlockPos findPile(Minecraft mc){for(int x=-1;x<=1;x++)for(int z=-2;z<=0;z++){var p=new BlockPos(x,100,z);if(mc.level.getBlockState(p).is(CoalMiningContent.PILE.get()))return p;}throw new IllegalStateException("Settled raw pile not synchronized");}

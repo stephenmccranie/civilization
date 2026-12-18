@@ -16,17 +16,23 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 public final class CivicProtection {
     @SubscribeEvent(priority = EventPriority.HIGHEST) public static void interact(PlayerInteractEvent.RightClickBlock e) {
         if (!(e.getLevel() instanceof ServerLevel level)) return;
-        if (level.getBlockState(e.getPos()).getBlock() instanceof CivicBlock block) {
+        // A click on a machine's cell acts on its controller, so the controller's claim decides.
+        var pos = e.getPos(); var state = level.getBlockState(pos);
+        if (state.getBlock() instanceof MachinePartBlock part) { pos = part.controller(pos, state); state = level.getBlockState(pos); }
+        var block = state.getBlock();
+        if (block instanceof CivicBlock) {
             e.setCanceled(true); e.setCancellationResult(InteractionResult.SUCCESS);
             if (e.getEntity() instanceof ServerPlayer player && e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND)
-                CivicMenu.open(player, CivicService.address(level, e.getPos()), block.land);
-        } else if (level.getBlockState(e.getPos()).getBlock() instanceof ArenaBlock) {
+                CivicMenu.open(player, CivicService.address(level, pos));
+        } else if (block instanceof HearthBlock) {
+            // The hearth is public: it decides itself who may feed, build, take or buy.
+        } else if (block instanceof ArenaBlock) {
             // Public enrollment/wager access; material construction still checks claim rights.
             if (!CivicAccess.allowed(level,e.getPos(),e.getEntity())) {
                 e.setCanceled(true);e.setCancellationResult(InteractionResult.SUCCESS);
                 if(e.getEntity() instanceof ServerPlayer player&&e.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND)ArenaMenu.open(player,e.getPos());
             }
-        } else if (!CivicAccess.allowed(level, e.getPos(), e.getEntity())) {
+        } else if (!CivicAccess.allowed(level, pos, e.getEntity())) {
             e.setCanceled(true); e.setCancellationResult(InteractionResult.FAIL);
             e.getEntity().displayClientMessage(Component.literal("This land is protected."), true);
         }

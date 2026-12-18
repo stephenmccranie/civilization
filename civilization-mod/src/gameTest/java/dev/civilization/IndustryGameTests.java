@@ -89,7 +89,7 @@ public final class IndustryGameTests {
     @GameTest(template="empty") public static void stoneToolsRecoverControllers(GameTestHelper h){
         var pick=new ItemStack(Items.STONE_PICKAXE).get(net.minecraft.core.component.DataComponents.TOOL);
         for(var block:List.of(KilnContent.KILN.get(),KilnContent.RETORT.get(),CookingContent.STATION.get(),KilnContent.FOUNDRY.get(),
-                WorkshopContent.TANNERY.get(),WorkshopContent.SMITHY.get(),CivicContent.LAND.get(),
+                WorkshopContent.TANNERY.get(),WorkshopContent.SMITHY.get(),CivicContent.HEARTH.get(),MachineParts.block(MachineModel.HEARTH),
                 AirshipContent.CONTROLLER.get(),IndustrialContent.DERRICK.get(),IndustrialContent.HEATER.get(),IndustrialContent.DRILL.get(),
                 IndustrialContent.TANK.get(),IndustrialContent.COLUMN.get(),IndustrialContent.CONDENSER.get(),OilEngineContent.ENGINE.get(),
                 BulkContent.BUNKER.get(),BulkContent.TANK.get()))
@@ -209,9 +209,10 @@ public final class IndustryGameTests {
         var work=new DepositWork();for(int i=0;i<16;i++){DepositWork.Target t;do{t=work.find(h.getLevel(),s,pump.getBlockPos());}while(t.status()==10);h.assertTrue(t.status()==7&&t.pos().equals(i<8?center.above():center),"The well column drains from its top downward");h.assertTrue(work.extract(h.getLevel(),s,pump.getBlockPos(),t),"Physical drain commits");}
         h.assertTrue(h.getLevel().getBlockState(center.above()).isAir()&&h.getLevel().getBlockState(center).isAir()&&h.getLevel().getBlockState(center.above().east()).is(IndustrialContent.RESERVOIR_OIL.get()),"Nearby oil remains physical and unspent");h.succeed();
     }
-    @GameTest(template="empty") public static void extractionRespectsResourceClaim(GameTestHelper h){
+    @GameTest(template="empty",batch="claim-extractionRespectsResourceClaim") public static void extractionRespectsResourceClaim(GameTestHelper h){
         var drill=machine(h,IndustrialContent.DRILL.get(),3);var s=site(drill,Deposits.Kind.COAL,1);var work=new DepositWork();var t=work.find(h.getLevel(),s,drill.getBlockPos());
-        var d=CivicData.get(h.getLevel().getServer());var c=new CivicData.Claim();c.at=CivicService.address(h.getLevel(),t.pos());c.owner=new CivicData.Owner(UUID.randomUUID(),false);c.radius=1;c.height=4;c.coalUnit=3600000;c.energy=3600000;c.lastUpdate=System.currentTimeMillis();d.claims.put(c.at,c);d.rebuildIndex();
+        // The claim's top stops two blocks over the seam, so the drill above it stays outside.
+        var d=CivicData.get(h.getLevel().getServer());var c=new CivicData.Claim();c.at=CivicService.address(h.getLevel(),t.pos().below(30));c.owner=new CivicData.Owner(UUID.randomUUID(),false);c.tier=1;c.energy=CivicData.Claim.COAL;c.lastUpdate=System.currentTimeMillis();d.claims.put(c.at,c);d.rebuildIndex();
         try{h.assertTrue(!work.extract(h.getLevel(),s,drill.getBlockPos(),t)&&stock(h,s)==16,"New claim prevents even a previously selected target from being mined");h.assertTrue(work.find(h.getLevel(),s,drill.getBlockPos()).status()==9,"Machine explains resource protection");}finally{d.claims.remove(c.at);d.rebuildIndex();}h.succeed();
     }
     @GameTest(template="empty") public static void physicalSearchIsBoundedAndNeverLoadsChunks(GameTestHelper h){
@@ -319,11 +320,12 @@ public final class IndustryGameTests {
         tank.input.fill(new FluidStack(IndustrialContent.FUEL.get(),15500),EXECUTE);p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,IndustrialContent.FUEL_CAN.toStack());tank.canister(p,net.minecraft.world.InteractionHand.MAIN_HAND);
         h.assertTrue(tank.input.getFluidAmount()==15500&&p.getMainHandItem().is(IndustrialContent.FUEL_CAN.get()),"Insufficient room never partially empties a canister");h.succeed();
     }
-    @GameTest(template="empty") public static void transfersRespectFacingAndClaims(GameTestHelper h){
+    @GameTest(template="empty",batch="claim-transfersRespectFacingAndClaims") public static void transfersRespectFacingAndClaims(GameTestHelper h){
         var ref=machine(h,IndustrialContent.DRILL.get(),3);var behind=ref.getBlockPos().relative(ref.front().getOpposite());h.getLevel().setBlockAndUpdate(behind,IndustrialContent.TANK.get().defaultBlockState());var tank=(IndustrialBlockEntity)h.getLevel().getBlockEntity(behind);tank.input.fill(new FluidStack(IndustrialContent.FUEL.get(),1000),EXECUTE);ref.transfer();
         h.assertTrue(ref.input.getFluidAmount()==25&&tank.input.getFluidAmount()==975,"Adjacent tank feeds intake without loss");
         var port=h.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,behind,ref.front());h.assertTrue(port!=null&&port.drain(100,SIMULATE).getAmount()==100,"Native fluid port exposes stored fluid without consuming on simulation");
-        var d=CivicData.get(h.getLevel().getServer());var claim=new CivicData.Claim();claim.at=CivicService.address(h.getLevel(),behind.relative(ref.front().getOpposite()));claim.owner=new CivicData.Owner(UUID.randomUUID(),false);claim.radius=1;claim.height=2;claim.coalUnit=3600000;claim.energy=3600000;claim.lastUpdate=System.currentTimeMillis();d.claims.put(claim.at,claim);d.rebuildIndex();
+        // The claim's near edge is the tank, so the drill in front of it stays outside.
+        var d=CivicData.get(h.getLevel().getServer());var claim=new CivicData.Claim();claim.at=CivicService.address(h.getLevel(),behind.relative(ref.front().getOpposite(),32));claim.owner=new CivicData.Owner(UUID.randomUUID(),false);claim.tier=1;claim.energy=CivicData.Claim.COAL;claim.lastUpdate=System.currentTimeMillis();d.claims.put(claim.at,claim);d.rebuildIndex();
         try{h.assertTrue(port.drain(100,EXECUTE).isEmpty(),"Cached fluid capability respects a newly created claim");ref.transfer();h.assertTrue(ref.input.getFluidAmount()==25&&tank.input.getFluidAmount()==975,"Separate ownership blocks fluid transfer");}finally{d.claims.remove(claim.at);d.rebuildIndex();}h.succeed();
     }
     @GameTest(template="empty") public static void fuelGatesAndUnmineableClues(GameTestHelper h){

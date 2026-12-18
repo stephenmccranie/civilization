@@ -91,10 +91,10 @@ public final class LootBagGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty") public static void aBagInAClaimOpensOnlyForItsOwner(GameTestHelper h) {
+    @GameTest(template = "empty", batch = "claim-aBagInAClaimOpensOnlyForItsOwner") public static void aBagInAClaimOpensOnlyForItsOwner(GameTestHelper h) {
         var d = CivicData.get(h.getLevel().getServer()); var at = h.absolutePos(new BlockPos(0, 1, 0));
         var c = new CivicData.Claim(); c.at = new CivicData.Address("minecraft:overworld", at); c.owner = new CivicData.Owner(UUID.randomUUID(), false);
-        c.radius = 1; c.height = 64; c.upkeep = 1; c.coalUnit = HOUR; c.energy = c.coalUnit * 200; c.lastUpdate = System.currentTimeMillis();
+        c.tier = 1; c.energy = 200 * CivicData.Claim.COAL; c.lastUpdate = System.currentTimeMillis();
         d.claims.put(c.at, c); d.rebuildIndex();
         try {
             var visitor = player(h, "visitor"); var stranger = player(h, "stranger");

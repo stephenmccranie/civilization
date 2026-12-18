@@ -22,27 +22,30 @@ public final class ModeledMachine {
     public static BlockPos position(BlockPos at,Direction front,MachineModel.Cell c){return at.relative(front.getClockWise(),c.x()).relative(front.getOpposite(),c.z()).above(c.y());}
     public static BlockState cellState(MachineModel model,int index,Direction front){return MachineParts.block(model).defaultBlockState().setValue(CivicBlock.FACING,front).setValue(model.cell,index);}
     private static BlockPos at(ModeledController c){return c.entity().getBlockPos();}
-    /** A controller's model, facing and built sections as the client last received them. */
-    public record Drawn(MachineModel model,Direction front,int sections){}
+    /** A controller's model, facing, built sections and coal level as the client last received them. */
+    public record Drawn(MachineModel model,Direction front,int sections,int fill){}
     /** The client's loaded controllers by position. Chunk meshing reads a cell's controller here, not from the level:
      *  Sodium's mesh threads see block entities only within two blocks of the section they mesh, and a tall machine's
      *  cells reach far beyond its controller's. */
     public static final Map<BlockPos,Drawn> DRAWN=new java.util.concurrent.ConcurrentHashMap<>();
-    /** On the client, a change in built sections redraws the machine's cells, whose block states it leaves unchanged. */
+    /** On the client, a change in built sections or coal level redraws the machine's cells, whose block states it leaves unchanged. */
     public static void redraw(ModeledController c){
-        var l=c.entity().getLevel();DRAWN.put(at(c),new Drawn(c.model(),c.front(),c.build().sections));
+        var l=c.entity().getLevel();DRAWN.put(at(c),new Drawn(c.model(),c.front(),c.build().sections,c.fill()));
         for(var cell:c.model().cells){var p=position(at(c),c.front(),cell);var s=l.getBlockState(p);l.sendBlockUpdated(p,s,s,net.minecraft.world.level.block.Block.UPDATE_CLIENTS);}
     }
 
+    /** Complete once its first stage stands whole, every section of an ordinary machine, with the cells and ports of
+     *  what is built in place. */
     public static int status(ModeledController c){
-        var l=c.entity().getLevel();var model=c.model();
-        if(l==null||c.build().sections!=model.all)return MachineStructure.INCOMPLETE;
+        var l=c.entity().getLevel();var model=c.model();int built=c.build().sections;
+        if(l==null||model.stage(built)==0)return MachineStructure.INCOMPLETE;
         for(int i=0;i<model.cells.size();i++){
+            if((model.cells.get(i).sectionMask()&built)==0)continue;
             var p=position(at(c),c.front(),model.cells.get(i));
             if(!Chunks.loaded(l,p))return MachineStructure.UNLOADED;
             if(!l.getBlockState(p).equals(cellState(model,i,c.front())))return MachineStructure.INCOMPLETE;
         }
-        for(var port:model.ports){
+        for(var port:model.ports)if(c.build().has(port.section())){
             var p=MachineStructure.position(at(c),c.front(),port.part());
             if(!Chunks.loaded(l,p))return MachineStructure.UNLOADED;
             if(!MachineStructure.matches(l,p,port.part(),c.front()))return MachineStructure.INCOMPLETE;
@@ -50,7 +53,8 @@ public final class ModeledMachine {
         return MachineStructure.COMPLETE;
     }
     public static boolean accepts(ModeledController c,ItemStack held){
-        for(int part=0;part<c.model().sections.size();part++)if(!c.build().has(part)&&c.model().section(part).accepts(held))return true;
+        int open=c.model().open(c.build().sections);
+        for(int part=0;part<c.model().sections.size();part++)if((open&(1<<part))!=0&&!c.build().has(part)&&c.model().section(part).accepts(held))return true;
         return false;
     }
     /** The stack a right-click builds this machine from; see {@link MachineConstruction#material}. */
@@ -62,7 +66,8 @@ public final class ModeledMachine {
         for(int part=0;part<c.model().sections.size();part++)if(!c.build().has(part))build(c,creative,c.model().section(part).sample());
         return c.build().sections==c.model().all;
     }
-    /** Pays the held stack toward unbuilt sections in order, building each once it is paid in full; leftovers stay in hand. */
+    /** Pays the held stack toward the open stage's unbuilt sections in order, building each once it is paid in full;
+     *  leftovers stay in hand. */
     public static boolean build(ModeledController c,Player player,ItemStack held){
         boolean any=false;
         while(!held.isEmpty()&&buildOne(c,player,held))any=true;
@@ -73,9 +78,10 @@ public final class ModeledMachine {
     private static boolean buildOne(ModeledController c,Player player,ItemStack held){
         var model=c.model();var front=c.front();var build=c.build();
         if(!(c.entity().getLevel() instanceof ServerLevel l)||!c.stillValid(player))return false;
+        int open=model.open(build.sections);
         for(int part=0;part<model.sections.size();part++){
             var section=model.section(part);
-            if(build.has(part)||!section.accepts(held))continue;
+            if((open&(1<<part))==0||build.has(part)||!section.accepts(held))continue;
             boolean creative=player.getAbilities().instabuild;
             int take=creative?0:Math.min(held.getCount(),section.count()-build.paidCount(part));
             boolean completes=creative||build.paidCount(part)+take==section.count();
@@ -154,9 +160,11 @@ public final class ModeledMachine {
         var e=c.entity();e.setChanged();
         if(e.getLevel()!=null)e.getLevel().sendBlockUpdated(e.getBlockPos(),e.getBlockState(),e.getBlockState(),3);
     }
-    /** The section a cell belongs to that this build has, so breaking any cell removes one whole section. */
+    /** The outermost section a cell belongs to that this build has, the last built over it, so breaking any cell
+     *  removes one whole section from the outside in. */
     static OptionalInt builtSection(ModeledController c,MachineModel.Cell cell){
-        for(int part:cell.pieces().keySet())if(c.build().has(part))return OptionalInt.of(part);
+        var parts=new ArrayList<>(cell.pieces().keySet());
+        for(int i=parts.size()-1;i>=0;i--)if(c.build().has(parts.get(i)))return OptionalInt.of(parts.get(i));
         return OptionalInt.empty();
     }
 }

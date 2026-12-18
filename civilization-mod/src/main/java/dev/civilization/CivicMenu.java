@@ -16,13 +16,12 @@ public final class CivicMenu extends AbstractContainerMenu {
     private final CivicData.Shop shop;
     private final SimpleContainer storage, ghosts = new SimpleContainer(2);
     private final ContainerData values = new SimpleContainerData(5);
-    public static void open(ServerPlayer p, CivicData.Address at, boolean land) {
-        if (land) { LandMenu.open(p, at); return; }
+    public static void open(ServerPlayer p, CivicData.Address at) {
         if (!CivicData.get(p.server).shops.containsKey(at)) return;
-        p.openMenu(new SimpleMenuProvider((id, inv, ignored) -> new CivicMenu(id, p, at, false), Component.literal("Trade Counter")));
+        p.openMenu(new SimpleMenuProvider((id, inv, ignored) -> new CivicMenu(id, p, at), Component.literal("Trade Counter")));
     }
     public CivicMenu(int id, Inventory inv) { this(id, inv, null, null); }
-    public CivicMenu(int id, ServerPlayer p, CivicData.Address at, boolean ignored) { this(id, p.getInventory(), p, CivicData.get(p.server).shops.get(at)); }
+    public CivicMenu(int id, ServerPlayer p, CivicData.Address at) { this(id, p.getInventory(), p, CivicData.get(p.server).shops.get(at)); }
     private CivicMenu(int id, Inventory inv, ServerPlayer p, CivicData.Shop shop) {
         super(CivicContent.SHOP_MENU.get(), id); this.player = p; this.shop = shop; data = p == null ? null : CivicData.get(p.server);
         storage = new SimpleContainer(27) {

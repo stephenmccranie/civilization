@@ -116,10 +116,11 @@ public final class NearbyStoresGameTests {
         h.succeed();
     }
 
-    @GameTest(template="industrial") public static void bulkCraftingSkipsAStoreThePlayerMayNoLongerUse(GameTestHelper h){
+    @GameTest(template="industrial",batch="claim-bulkCraftingSkipsAStoreThePlayerMayNoLongerUse") public static void bulkCraftingSkipsAStoreThePlayerMayNoLongerUse(GameTestHelper h){
         var pallet=pallet(h);var p=player(h);var menu=fullHandedCrafting(h,p,2);menu.broadcastChanges();
+        // The claim's east edge stops at x 7, so the Pallet is claimed while the player and the crafting table are not.
         var data=CivicData.get(h.getLevel().getServer());var c=new CivicData.Claim();
-        c.at=new CivicData.Address(h.getLevel().dimension().location().toString(),h.absolutePos(new BlockPos(5,1,5)));c.owner=new CivicData.Owner(UUID.randomUUID(),false);c.radius=2;c.height=32;c.upkeep=1;c.coalUnit=3600000;c.energy=360000000;c.lastUpdate=System.currentTimeMillis();data.claims.put(c.at,c);data.rebuildIndex();
+        c.at=new CivicData.Address(h.getLevel().dimension().location().toString(),h.absolutePos(new BlockPos(-25,1,5)));c.owner=new CivicData.Owner(UUID.randomUUID(),false);c.tier=1;c.energy=100*CivicData.Claim.COAL;c.lastUpdate=System.currentTimeMillis();data.claims.put(c.at,c);data.rebuildIndex();
         try{
             menu.clicked(0,0,ClickType.QUICK_MOVE,p);
             h.assertTrue(stored(pallet.cargo(),Items.OAK_PLANKS)==0&&menu.getSlot(1).getItem().getCount()==2&&dropped(h,p,Items.OAK_PLANKS)==0,"A Pallet claimed after the menu opened takes no planks and no logs are spent");

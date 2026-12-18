@@ -19,7 +19,7 @@ import net.minecraft.world.phys.shapes.*;
  * cubes fill and the ports it places, read once from the definition its Blockbench source exports.
  */
 public final class MachineModel {
-    public static final MachineModel OIL_DERRICK=load("oil_derrick"), KILN=load("kiln"), FOUNDRY=load("foundry"), FERTILIZER_FURNACE=load("fertilizer_furnace"), TANNERY=load("tannery"), TEXTILE=load("textile_workshop"), SMITHY=load("smithy"), OIL_ENGINE=load("oil_engine"), COAL_ENGINE=load("coal_engine"), FIRED_HEATER=load("fired_heater"), DISTILLATION_COLUMN=load("distillation_column"), CONDENSER=load("condenser");
+    public static final MachineModel OIL_DERRICK=load("oil_derrick"), KILN=load("kiln"), FOUNDRY=load("foundry"), FERTILIZER_FURNACE=load("fertilizer_furnace"), TANNERY=load("tannery"), TEXTILE=load("textile_workshop"), SMITHY=load("smithy"), HEARTH=load("hearth"), OIL_ENGINE=load("oil_engine"), COAL_ENGINE=load("coal_engine"), FIRED_HEATER=load("fired_heater"), DISTILLATION_COLUMN=load("distillation_column"), CONDENSER=load("condenser");
 
     /** Accepts any listed item or tag; `material` names them together on the guide. */
     public record Section(String name,List<String> items,String material,int count,int labor) {
@@ -75,6 +75,9 @@ public final class MachineModel {
     /** Horizontal reach and vertical span of the cells around the controller, for culling and guides. */
     public final int reach,bottom,top;
     public final int all;
+    /** Where each stage's sections end, in order: a staged machine such as the Hearth grows by whole stages, and only
+     *  its first unfinished stage can be built. An ordinary machine is one stage of all its sections. */
+    public final List<Integer> stages;
     /** The part cell that draws the machine's water, beside the controller so it redraws whenever the controller's lit
      * state changes, and drawing nothing else; -1 for a machine without water. */
     public final int water;
@@ -92,6 +95,11 @@ public final class MachineModel {
         }
         if(sections.isEmpty()||sections.size()>31)throw new IllegalStateException(id+": a machine has 1 to 31 sections");
         this.sections=List.copyOf(sections);all=(1<<sections.size())-1;
+        var stages=new ArrayList<Integer>();
+        if(o.has("stages"))for(var e:o.getAsJsonArray("stages"))stages.add(e.getAsInt());else stages.add(sections.size());
+        for(int i=0;i<stages.size();i++)if(stages.get(i)<1||stages.get(i)>sections.size()||i>0&&stages.get(i)<=stages.get(i-1))throw new IllegalStateException(id+": stages must rise through the sections");
+        if(stages.getLast()!=sections.size())throw new IllegalStateException(id+": the last stage must end with the last section");
+        this.stages=List.copyOf(stages);
         var ports=new ArrayList<Port>();
         if(o.has("ports"))for(var e:o.getAsJsonArray("ports")){
             var p=e.getAsJsonObject();
@@ -133,8 +141,17 @@ public final class MachineModel {
             return new MachineModel(id,JsonParser.parseReader(new InputStreamReader(in,StandardCharsets.UTF_8)).getAsJsonObject());
         }catch(IOException e){throw new ExceptionInInitializerError(e);}
     }
-    public static List<MachineModel> all(){return List.of(OIL_DERRICK,KILN,FOUNDRY,FERTILIZER_FURNACE,TANNERY,TEXTILE,SMITHY,OIL_ENGINE,COAL_ENGINE,FIRED_HEATER,DISTILLATION_COLUMN,CONDENSER);}
+    public static List<MachineModel> all(){return List.of(OIL_DERRICK,KILN,FOUNDRY,FERTILIZER_FURNACE,TANNERY,TEXTILE,SMITHY,HEARTH,OIL_ENGINE,COAL_ENGINE,FIRED_HEATER,DISTILLATION_COLUMN,CONDENSER);}
     public Section section(int part){return sections.get(part);}
+    /** How many stages stand whole in `built`, counted from the first. */
+    public int stage(int built){
+        int n=0;while(n<stages.size()&&(built&mask(n+1))==mask(n+1))n++;
+        return n;
+    }
+    /** The sections of the first `n` stages. */
+    public int mask(int n){return n==0?0:(1<<stages.get(n-1))-1;}
+    /** The sections that may stand now: those up to the end of the first unfinished stage. */
+    public int open(int built){return mask(Math.min(stages.size(),stage(built)+1));}
     /** Everything the model can occupy around a controller at `at`, in any facing. */
     public AABB area(net.minecraft.core.BlockPos at){return new AABB(at).inflate(reach,0,reach).setMinY(at.getY()+bottom).setMaxY(at.getY()+top);}
 }

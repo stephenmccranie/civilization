@@ -30,7 +30,7 @@ public final class Welcome {
             item("• ", "Roast food on a *campfire*; a *Cooking Stove* cooks it better."),
             item("• ", "Starving? Crouch empty-handed and right-click the ground."),
             item("• ", "Iron tools come from the *Smithy* and *Assembly Bench*."),
-            item("• ", "Claim land with a *Land Controller*; it burns Coal hourly."),
+            item("• ", "Claim land by lighting a *Hearth*; it burns Coal hourly."),
             item("• ", "Press *R* on any item for its recipe, *U* for its uses."),
             Component.literal("Feedback, bugs or ideas? Just type them in chat. We read it all.").withStyle(ChatFormatting.GREEN));
 

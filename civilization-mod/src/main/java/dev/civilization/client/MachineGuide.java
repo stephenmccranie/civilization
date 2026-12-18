@@ -15,7 +15,7 @@ import net.neoforged.neoforge.client.event.*;
 
 /**
  * The construction guide of a machine built as a native model, for a selected controller or where a held one would go:
- * the missing sections as translucent model, red outlines on cells something else occupies, and the materials still due.
+ * the missing sections of its open stage as translucent model, red outlines on cells something else occupies, and the materials still due.
  * It shares sections with construction and damage, and follows the guide performance contract.
  */
 @EventBusSubscriber(modid="civilization",value=Dist.CLIENT)
@@ -43,7 +43,7 @@ public final class MachineGuide {
 
     private static Geometry geometry(Site site){return geometry(site.at(),site.front(),site.model(),site.built(),site.paid());}
     public static Geometry geometry(BlockPos at,Direction front,MachineModel model,int built,List<Integer> paid){
-        var area=new AABB(at);var cells=new ArrayList<Cell>();int missing=model.all^built;
+        var area=new AABB(at);var cells=new ArrayList<Cell>();int missing=model.open(built)&~built;
         for(int i=0;i<model.cells.size();i++){
             var cell=model.cells.get(i);var pos=ModeledMachine.position(at,front,cell);
             area=area.minmax(new AABB(pos));AABB bounds=null;
@@ -87,7 +87,7 @@ public final class MachineGuide {
     @SubscribeEvent public static void render(RenderLevelStageEvent event){
         if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_LEVEL)return;
         var mc=Minecraft.getInstance();visible=false;
-        if(site==null||geometry==null||mc.screen!=null||mc.options.hideGui||site.built()==site.model().all)return;
+        if(site==null||geometry==null||mc.screen!=null||mc.options.hideGui||(site.model().open(site.built())&~site.built())==0)return;
         var at=site.at();var area=geometry.area();
         var camera=event.getCamera();var eye=camera.getPosition();var look=camera.getLookVector();
         var end=eye.add(look.x()*8,look.y()*8,look.z()*8);
@@ -124,7 +124,9 @@ public final class MachineGuide {
     }
     @SubscribeEvent public static void hud(RenderGuiEvent.Post event){
         if(!visible||site==null||geometry==null)return;var mc=Minecraft.getInstance();var g=event.getGuiGraphics();
-        g.drawString(mc.font,Component.empty().append(site.controller().getBlock().getName()).append(" · "+Integer.bitCount(site.built())+" / "+site.model().sections.size()+" sections"),8,8,0xffffd180);
+        var model=site.model();int built=site.built(),open=model.open(built);
+        String stage=model.stages.size()>1?" · stage "+(model.stage(built)+1)+" of "+model.stages.size():"";
+        g.drawString(mc.font,Component.empty().append(site.controller().getBlock().getName()).append(stage+" · "+Integer.bitCount(built&open)+" / "+Integer.bitCount(open)+" sections"),8,8,0xffffd180);
         if(plan!=null)g.drawString(mc.font,Component.translatable(plan.valid()?"preview.civilization.place":"preview.civilization.blocked"),8,20,plan.valid()?0xffffffff:0xffff8888);
         else g.drawString(mc.font,Component.literal("Right-click the machine with held materials"),8,20,0xffffffff);
         int y=34;for(var e:geometry.materials().entrySet()){g.drawString(mc.font,e.getValue()+"× "+e.getKey(),8,y,0xffdddddd);y+=10;}

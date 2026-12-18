@@ -15,9 +15,9 @@ public final class CivicNotices {
             d.settle(c, now);
             if (c.buyer != null && (d.owns(c.owner, player.getUUID()) || d.owns(c.buyer, player.getUUID())))
                 player.sendSystemMessage(Component.literal("Land handover at " + c.at.pos().toShortString() + " (" + c.at.dimension()
-                        + ") in " + Math.max(1, (c.handoverAt - now + 3599999) / 3600000) + " hours. Keep the controller powered."));
+                        + ") in " + Math.max(1, (c.handoverAt - now + 3599999) / 3600000) + " hours. Keep the hearth fed."));
         }
         for (var p : d.parcels) if (d.owns(p.recipient(), player.getUUID())) player.sendSystemMessage(Component.literal(
-                "Collect " + p.coal() + " Coal at " + p.at().pos().toShortString() + " (" + p.at().dimension() + "). Use the controller or /civilization land nearby."));
+                "Collect " + p.coal() + " Coal at " + p.at().pos().toShortString() + " (" + p.at().dimension() + "). Use the hearth there, or /civilization land where it stood."));
     }
 }

@@ -50,8 +50,10 @@ Air mixes with neighbors, with extra upward transfer when lower air is hotter, l
 | Coal in an industrial machine | 13,000 units per Coal, released as work draws it from the store (about 650 units/s at a Kiln's full draw) and as hot masonry leaks (about 1.7 units/s per block of full masonry); heat still being stored releases nothing yet |
 | Coal in the Cooking Stove or Prototype Stove | 5% of industrial: 650 units per Coal (about 32.5 units/s at full draw) |
 | Hot-Bulb Engine | From fuel actually consumed |
-| Torch, soul torch | 6 units per loaded second |
-| Campfire, soul campfire, fire, soul fire | 24 units per loaded second |
+| Hearth | 13,000 units per Coal its claim burns: about 3.6 units/s at tier I, 14 at tier II and 58 at tier III, while the hearth is loaded |
+| Torch, soul torch | 0.1 units per loaded second, a torch's real 2 kW |
+| Campfire, soul campfire | 1 unit per loaded second, a campfire's real 20 kW |
+| Fire, soul fire | 24 units per loaded second |
 | Lava (natural or placed) | Maintained 1,000°C reservoir exchanging up to 48 units per exposed face per second, warming colder and absorbing from hotter neighbors |
 
 Redstone torches give no heat. Extinguishing or removing a source ends emission while stored warmth decays. A machine releases 80% of its heat into the first air cell above each open top outlet and 20% evenly across its structural blocks, including the controller; blocked outlets keep their share in the body, so an unvented room gradually overheats. The release queue limits machine heat to 800 units per simulated second and keeps the remainder for later, so batch heat can trail completion.

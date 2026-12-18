@@ -17,6 +17,8 @@ public interface ModeledController {
     default boolean lit(){return working();}
     /** How many of the model's `float_<n>` pieces are afloat in its water, such as a Tannery's steeping hides. */
     default int afloat(){return 0;}
+    /** How full the model's coal stores are, in {@link CoalHeap#LEVELS}, such as a Hearth's bays. */
+    default int fill(){return 0;}
     /** Sections were added or removed: the machine stops until it next checks itself. */
     void sectionsChanged();
     default BlockEntity entity(){return (BlockEntity)this;}

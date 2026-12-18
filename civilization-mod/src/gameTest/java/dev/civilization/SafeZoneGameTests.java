@@ -28,7 +28,7 @@ public final class SafeZoneGameTests {
     }
     private static CivicData.Claim homestead(CivicData d, UUID owner, BlockPos pos, long now) {
         var c = new CivicData.Claim(); c.at = new CivicData.Address(OVERWORLD, pos); c.owner = new CivicData.Owner(owner, false);
-        c.radius = 32; c.height = 64; c.upkeep = 1; c.coalUnit = 3600000; c.energy = c.coalUnit * 800; c.lastUpdate = now;
+        c.tier = 1; c.energy = CivicData.Claim.COAL * 800; c.lastUpdate = now;
         d.claims.put(c.at, c); d.rebuildIndex(); return c;
     }
     /** One four-point melee hit, free of the victim's hurt cooldown; true when it took health. */
@@ -39,7 +39,7 @@ public final class SafeZoneGameTests {
     }
 
     @GameTest(template = "empty") public static void newGroundProtectsAfterTenMinutes(GameTestHelper h) {
-        var d = new CivicData(); long now = 1000000, delay = CivicConfig.PROTECT_DELAY_MILLIS;
+        var d = new CivicData(); long now = 1000000, delay = CivicData.Claim.PROTECT_DELAY_MILLIS;
         var owner = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "settler"));
         var c = homestead(d, owner.getUUID(), BlockPos.ZERO, now);
         var old = new BlockPos(10, 0, 0); var ring = new BlockPos(40, 0, 0);
@@ -47,16 +47,16 @@ public final class SafeZoneGameTests {
         c.acquire(c.owner, now);
         h.assertTrue(d.activeAt(OVERWORLD, old, now + delay - 1) == null && d.activeAt(OVERWORLD, old, now + delay) == c, "Newly claimed ground protects ten minutes later");
         long later = now + delay;
-        CivicService.tier(d, c, owner, ClaimTier.ESTATE, later);
-        h.assertTrue(c.radius == 64 && d.activeAt(OVERWORLD, old, later) == c && d.activeAt(OVERWORLD, ring, later) == null, "An enlargement keeps the old ground protected and delays the new ring");
+        CivicService.follow(d, c, 2, later);
+        h.assertTrue(c.radius() == 64 && d.activeAt(OVERWORLD, old, later) == c && d.activeAt(OVERWORLD, ring, later) == null, "An enlargement keeps the old ground protected and delays the new ring");
         var restored = CivicData.load(d.save(new CompoundTag(), h.getLevel().registryAccess()), h.getLevel().registryAccess());
         var copy = restored.claims.get(c.at);
         h.assertTrue(restored.activeAt(OVERWORLD, old, later + 1) == copy && restored.activeAt(OVERWORLD, ring, later + delay - 1) == null
                 && restored.activeAt(OVERWORLD, ring, later + delay) == copy, "The delay survives a restart and ends on time");
         var lapsed = homestead(d, UUID.randomUUID(), new BlockPos(1000, 0, 0), now); lapsed.energy = 0;
-        var fuel = new LandCoalInventory(d, lapsed, owner); fuel.setItem(0, KilnContent.MINERAL_COAL.toStack(4));
-        h.assertTrue(lapsed.owner.id().equals(owner.getUUID()) && lapsed.energy == 4 * lapsed.coalUnit
-                && lapsed.protectsFrom > System.currentTimeMillis() && lapsed.settledRadius == 0, "Fuelling a lapsed claim takes it over as new ground");
+        CivicService.feed(d, lapsed, owner, KilnContent.MINERAL_COAL.toStack(4), System.currentTimeMillis());
+        h.assertTrue(lapsed.owner.id().equals(owner.getUUID()) && lapsed.energy == 4 * CivicData.Claim.COAL
+                && lapsed.protectsFrom > System.currentTimeMillis() && lapsed.settledRadius == 0, "Lighting a cold hearth takes its claim over as new ground");
         h.succeed();
     }
 

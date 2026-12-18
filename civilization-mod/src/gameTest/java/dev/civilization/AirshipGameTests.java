@@ -108,7 +108,7 @@ public final class AirshipGameTests {
         var l=h.getLevel();var root=new BlockPos(4200,150,4200);l.getChunk(root);var player=FakePlayerFactory.getMinecraft(l);
         l.setBlockAndUpdate(root,AirshipContent.CONTROLLER.get().defaultBlockState());l.setBlockAndUpdate(root.east(),Blocks.OAK_PLANKS.defaultBlockState());
         h.assertTrue(AirshipSystem.scan(l,root,player).size()==2,"Freeform connected blocks should assemble");
-        l.setBlockAndUpdate(root.east(2),CivicContent.LAND.get().defaultBlockState());
+        l.setBlockAndUpdate(root.east(2),CivicContent.SHOP.get().defaultBlockState());
         // Fixed-world controllers without block entities must also be explicitly rejected.
         boolean denied=false;try{AirshipSystem.scan(l,root,player);}catch(IllegalStateException e){denied=true;}
         h.assertTrue(denied,"Fixed-world controller must be rejected");l.setBlockAndUpdate(root.east(2),Blocks.AIR.defaultBlockState());

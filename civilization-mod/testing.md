@@ -52,7 +52,7 @@ GameTest templates must contain their whole fixture: the suite places tests in a
 | `engine` | Hot-Bulb Engine stopped, heating with lit lamp ports and the blowlamp sounding, kicked over and running with the flywheel turning and the stack knocking, its menu and its section guide |
 | `deposits` | Generated coal and oil bodies across chunk borders, before and after extraction |
 | `uranium` | Exposed ore, stocked chest and held Raw Uranium |
-| `coal-mining` | Manual coal workface, partial masks and standing inside a mined notch |
+| `coal-mining` | Manual coal workface, partial masks and standing inside a mined notch; lone piles at every level, a block of full piles lying as one heap, a ridge of piles against a wall, and the shovel carrying 6 and 16 units in first person and 16 in third |
 | `builders-line` | Builder's Line clicks, automatic building and mining, and cancel |
 | `wheelbarrow` | Wheelbarrow first-person view, walking bob, A/D steering with a free mouse look, a hill climb and descent, the hitbox and walking around the wheel's point, loading and rendering; the side column beside a chest menu, and beside crafting and Kiln menus with their recipe panels open at 1080p, GUI scale 2, 768p and 1440p, standing in the same place; in Creative, the same beside a Kiln menu with its recipe drawer open and closed, the Hand taking a full stack by real clicks |
 | `backpack` | Cooking Stoves, a chest and stairs on a Pallet, a backpack in its accessory slot, binding it in a Pallet menu, building that tops up the hand and pack from the store with stone conserved, the pack worn from behind, three-quarters and the side, the Pack panel in the inventory, building beyond reach from the pack alone, the held item, the Pack and Nearby panels beside a chest menu, taking a stack from Nearby and putting it back by real clicks, and unbinding with the Pack panel's button |
@@ -64,7 +64,7 @@ GameTest templates must contain their whole fixture: the suite places tests in a
 | `lootbags` | A sack, a satchel and a strongbox left by deaths, from the front, from behind and from twelve blocks, the strongbox opened and looted down a tier |
 | `inventory` | Player inventory, equipment, offhand, pickup and recipe book; graded ingots dealt by a real mouse drag in the order crossed, and stone from the Pack swapped into a Hand holding torches |
 | `jei` | JEI categories, catalysts and recipe parity, and the **+** placing a crafting recipe through our own transfer handler (needs JEI in `run/mods`) |
-| `civic` | Land controller and trade counter menus, whitelist and quantity input |
+| `civic` | A Hearth built, lit and raised through its three stages by day, the Coal in its bays and bunker from above, then at night, its owner's menu and whitelist; trade counter menus and quantity input; the survey map; fails if a stage does not build, the hearth does not burn at its tier with its heap at the reserve, or rising does not draw both warm-ups |
 | `kitchen` | Prototype stove, food doneness, rotary menu input and serving |
 | `oven` | Baking Oven placement and animated door |
 | `canisters` | All four canisters in frames, inventory and hand |

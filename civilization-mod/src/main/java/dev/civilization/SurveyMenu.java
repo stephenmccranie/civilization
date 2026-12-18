@@ -22,10 +22,10 @@ public final class SurveyMenu extends AbstractContainerMenu {
     public static SurveyPayload snapshot(ServerPlayer p,int menuId,int centerX,int centerZ,int zoom){
         var d=CivicData.get(p.server);String dim=p.level().dimension().location().toString();int reach=128*zoom;long now=System.currentTimeMillis();var markers=new ArrayList<SurveyPayload.Marker>();boolean more=false;
         for(var c:d.claims.values()) {
-            if(!c.at.dimension().equals(dim)||Math.abs((long)c.at.pos().getX()-centerX)>reach+c.radius||Math.abs((long)c.at.pos().getZ()-centerZ)>reach+c.radius)continue;
-            d.settle(c,now);if(c.energy<=0)continue;
+            if(!c.at.dimension().equals(dim)||Math.abs((long)c.at.pos().getX()-centerX)>reach+c.radius()||Math.abs((long)c.at.pos().getZ()-centerZ)>reach+c.radius())continue;
+            d.settle(c,now);if(c.energy<=0||c.tier==0)continue;
             if(markers.size()>=256){more=true;continue;}
-            markers.add(new SurveyPayload.Marker(true,c.at.pos().getX(),c.at.pos().getY(),c.at.pos().getZ(),c.radius,c.height,"Claim: "+d.ownerName(c.owner,p.server),"Size: "+(c.radius*2)+" × "+(c.radius*2)+"\nHeight: Y "+(c.at.pos().getY()-c.height/2)+" to "+(c.at.pos().getY()+c.height/2-1)+(c.buyer==null?"":"\nHandover pending")));
+            markers.add(new SurveyPayload.Marker(true,c.at.pos().getX(),c.at.pos().getY(),c.at.pos().getZ(),c.radius(),CivicData.Claim.HEIGHT,"Claim: "+d.ownerName(c.owner,p.server),"Size: "+(c.radius()*2)+" × "+(c.radius()*2)+"\nHeight: Y "+(c.at.pos().getY()-CivicData.Claim.HEIGHT/2)+" to "+(c.at.pos().getY()+CivicData.Claim.HEIGHT/2-1)+(c.buyer==null?"":"\nHandover pending")));
         }
         for(var s:d.shops.values()) {
             if(!s.at.dimension().equals(dim)||Math.abs((long)s.at.pos().getX()-centerX)>=reach||Math.abs((long)s.at.pos().getZ()-centerZ)>=reach)continue;

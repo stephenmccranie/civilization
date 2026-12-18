@@ -20,49 +20,53 @@ public final class CivicData extends SavedData {
         public CompoundTag save() { var t = new CompoundTag(); t.putString("dimension", dimension); t.putLong("pos", pos.asLong()); return t; }
         public static Address load(CompoundTag t) { return new Address(t.getString("dimension"), BlockPos.of(t.getLong("pos"))); }
     }
+    /** A hearth's claim. Its tier is the hearth's built stages, followed when the hearth is loaded; tier 0 is a hearth
+     *  whose first stage is unfinished, which holds no ground and burns nothing. Energy is in milliseconds of tier I
+     *  upkeep, so one Coal is {@link #COAL}. */
     public static final class Claim {
+        public static final long COAL = 3_600_000, MOVE_MILLIS = 48 * 3_600_000L, PROTECT_DELAY_MILLIS = 10 * 60_000L;
+        /** Width and upkeep in Coal per hour of each tier; every tier is 64 blocks tall. */
+        public static final int[] WIDTH = {0, 64, 128, 256}, UPKEEP = {0, 1, 4, 16};
+        public static final int HEIGHT = 64, TAKEOVER_MULTIPLE = 5, STAKE_HOURS = 7 * 24;
         public Address at;
+        /** Whoever last lit the hearth; nobody until it is first lit. */
         public Owner owner, buyer;
-        public int radius = 32, height = 64, upkeep = 1;
+        public int tier;
+        /** Whether the owner has opened the claim to sale, so anyone may buy it without a siege. */
+        public boolean forSale;
         public final Map<UUID, String> whitelist = new LinkedHashMap<>();
-        public final net.minecraft.core.NonNullList<ItemStack> coalSlots = net.minecraft.core.NonNullList.withSize(27, ItemStack.EMPTY);
-        public long energy, lastUpdate, eligibleAt, handoverAt, tierChangeAt, protectsFrom;
-        public int escrow, settledRadius, settledHeight;
-        public long coalUnit;
-        private boolean within(BlockPos p, int radius, int height) {
+        public long energy, lastUpdate, handoverAt, protectsFrom;
+        public int escrow, settledRadius;
+        private boolean within(BlockPos p, int radius) {
             return p.getX() >= at.pos.getX() - radius && p.getX() < at.pos.getX() + radius
                     && p.getZ() >= at.pos.getZ() - radius && p.getZ() < at.pos.getZ() + radius
-                    && p.getY() >= at.pos.getY() - height / 2 && p.getY() < at.pos.getY() + height / 2;
+                    && p.getY() >= at.pos.getY() - HEIGHT / 2 && p.getY() < at.pos.getY() + HEIGHT / 2;
         }
-        public boolean contains(BlockPos p) { return within(p, radius, height); }
+        public int radius() { return WIDTH[tier] / 2; }
+        public int rate() { return UPKEEP[tier]; }
+        public boolean contains(BlockPos p) { return within(p, radius()); }
         /** New ground protects only after its delay; ground the claim already protected stays protected. */
-        public boolean protects(BlockPos p, long now) { return contains(p) && (now >= protectsFrom || within(p, settledRadius, settledHeight)); }
-        /** Whoever powers an unpowered claim owns it, and all of its ground is new. */
+        public boolean protects(BlockPos p, long now) { return contains(p) && (now >= protectsFrom || within(p, settledRadius)); }
+        /** Whoever lights a cold hearth owns it, and all of its ground is new. */
         public void acquire(Owner by, long now) {
-            owner = by; whitelist.clear(); lastUpdate = now; eligibleAt = now + CivicConfig.takeoverMillis();
-            settledRadius = settledHeight = 0; protectsFrom = now + CivicConfig.PROTECT_DELAY_MILLIS;
+            owner = by; whitelist.clear(); forSale = false; lastUpdate = now;
+            settledRadius = 0; protectsFrom = now + PROTECT_DELAY_MILLIS;
         }
-        /** After a resize from the given bounds, ground that was not yet protecting waits out the delay. */
-        public void resized(int oldRadius, int oldHeight, long now) {
-            if (now >= protectsFrom) { settledRadius = oldRadius; settledHeight = oldHeight; }
-            if (radius > settledRadius || height > settledHeight) protectsFrom = now + CivicConfig.PROTECT_DELAY_MILLIS;
+        /** After a change from the given tier, ground that was not yet protecting waits out the delay. */
+        public void resized(int oldTier, long now) {
+            if (now >= protectsFrom) settledRadius = WIDTH[oldTier] / 2;
+            if (radius() > settledRadius) protectsFrom = now + PROTECT_DELAY_MILLIS;
         }
-        /** Keep stack positions stable while reconciling consumed fuel with the authoritative energy reserve. */
-        public void syncCoal() {
-            int wanted = (int)(energy / coalUnit), present = coalSlots.stream().mapToInt(ItemStack::getCount).sum();
-            int remove = Math.max(0, present - wanted);
-            for (var stack : coalSlots) { int n = Math.min(remove, stack.getCount()); stack.shrink(n); remove -= n; }
-            int add = Math.max(0, wanted - present);
-            for (var stack : coalSlots) if (!stack.isEmpty()) { int n = Math.min(add, stack.getMaxStackSize() - stack.getCount()); stack.grow(n); add -= n; }
-            for (int i = 0; i < coalSlots.size() && add > 0; i++) if (coalSlots.get(i).isEmpty()) { int n = Math.min(32, add); coalSlots.set(i, KilnContent.MINERAL_COAL.toStack(n)); add -= n; }
-        }
-        public int rate() { return upkeep; }
-        public int price() { return (int)Math.min(Integer.MAX_VALUE, (energy * CivicConfig.PREMIUM.get() + coalUnit - 1) / coalUnit); }
+        /** Whole Coal in the reserve. */
+        public int coal() { return (int)(energy / COAL); }
+        /** The least a siege of this claim must stake: its stored Coal, and at least a week of its upkeep. */
+        public int stake() { return Math.max((int)((energy + COAL - 1) / COAL), STAKE_HOURS * rate()); }
+        public int price() { return TAKEOVER_MULTIPLE * stake(); }
         public boolean overlaps(Claim other) {
             return at.dimension.equals(other.at.dimension)
-                    && Math.abs((long)at.pos.getX() - other.at.pos.getX()) < radius + other.radius
-                    && Math.abs((long)at.pos.getZ() - other.at.pos.getZ()) < radius + other.radius
-                    && Math.abs((long)at.pos.getY() - other.at.pos.getY()) < (height + other.height) / 2;
+                    && Math.abs((long)at.pos.getX() - other.at.pos.getX()) < radius() + other.radius()
+                    && Math.abs((long)at.pos.getZ() - other.at.pos.getZ()) < radius() + other.radius()
+                    && Math.abs((long)at.pos.getY() - other.at.pos.getY()) < HEIGHT;
         }
     }
     public static final class Shop {
@@ -91,6 +95,7 @@ public final class CivicData extends SavedData {
         return claim != null && claim.owner.equals(shop.owner) && canUse(claim, player);
     }
     public String ownerName(Owner owner, MinecraftServer server) {
+        if (owner == null) return "nobody";
         var player = server.getPlayerList().getPlayer(owner.id);
         if (player != null) return player.getGameProfile().getName();
         return server.getProfileCache() == null ? "Player" : server.getProfileCache().get(owner.id).map(com.mojang.authlib.GameProfile::getName).orElse("Player");
@@ -100,8 +105,9 @@ public final class CivicData extends SavedData {
         for (var claim : claims.values()) {
             var chunks = index.computeIfAbsent(claim.at.dimension, ignored -> new HashMap<>());
             var p = claim.at.pos;
-            for (int x = (p.getX() - claim.radius) >> 4; x <= (p.getX() + claim.radius - 1) >> 4; x++)
-                for (int z = (p.getZ() - claim.radius) >> 4; z <= (p.getZ() + claim.radius - 1) >> 4; z++)
+            int r = claim.radius();
+            for (int x = (p.getX() - r) >> 4; x <= (p.getX() + r - 1) >> 4; x++)
+                for (int z = (p.getZ() - r) >> 4; z <= (p.getZ() + r - 1) >> 4; z++)
                     chunks.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(x, z), ignored -> new HashSet<>()).add(claim);
         }
     }
@@ -130,17 +136,14 @@ public final class CivicData extends SavedData {
                 c.buyer = null; c.escrow = 0; c.handoverAt = 0;
             } else if (until >= c.handoverAt) {
                 parcel(c.at, c.owner, c.escrow);
-                c.owner = c.buyer; c.whitelist.clear(); c.buyer = null; c.escrow = 0;
-                c.eligibleAt = c.handoverAt + CivicConfig.takeoverMillis(); c.handoverAt = 0;
+                c.owner = c.buyer; c.whitelist.clear(); c.forSale = false; c.buyer = null; c.escrow = 0; c.handoverAt = 0;
             }
         }
         burn(c, now);
-        c.syncCoal();
         setDirty();
     }
     private static void burn(Claim c, long now) {
-        long elapsed = Math.max(0, now - c.lastUpdate);
-        c.energy = elapsed >= (c.energy + c.rate() - 1) / c.rate() ? 0 : c.energy - elapsed * c.rate();
+        c.energy = Math.max(0, c.energy - Math.max(0, now - c.lastUpdate) * c.rate());
         c.lastUpdate = Math.max(c.lastUpdate, now);
     }
     public void parcel(Address at, Owner owner, int amount) {
@@ -189,18 +192,15 @@ public final class CivicData extends SavedData {
         }
         for (var raw : root.getList("knownPlayers", Tag.TAG_COMPOUND)) { var t = (CompoundTag)raw; d.knownPlayers.put(t.getUUID("id"), t.getString("name")); }
         for (var raw : root.getList("claims", Tag.TAG_COMPOUND)) {
-            var t = (CompoundTag)raw; var c = new Claim(); c.at = Address.load(t.getCompound("at")); c.owner = migratedOwner(t.getCompound("owner"), leaders);
+            var t = (CompoundTag)raw; var c = new Claim(); c.at = Address.load(t.getCompound("at")); if (t.contains("owner")) c.owner = migratedOwner(t.getCompound("owner"), leaders);
             for (var rawAccess : t.getList("whitelist", Tag.TAG_COMPOUND)) { var access = (CompoundTag)rawAccess; c.whitelist.put(access.getUUID("id"), access.getString("name")); }
             if (t.getCompound("owner").getBoolean("group")) for (var member : members.getOrDefault(t.getCompound("owner").getUUID("id"), Set.of()))
                 if (!member.equals(c.owner.id)) c.whitelist.putIfAbsent(member, d.knownPlayers.getOrDefault(member, member.toString()));
-            c.radius = Math.clamp(t.getInt("radius"), 8, 128);
-            c.height = t.contains("height") ? Math.clamp(t.getInt("height"), 32, 64) : 32;
-            c.upkeep = t.contains("upkeep") ? Math.max(1, t.getInt("upkeep")) : c.radius * c.radius / 64;
-            c.tierChangeAt = t.getLong("tierChangeAt"); c.protectsFrom = t.getLong("protectsFrom"); c.settledRadius = t.getInt("settledRadius"); c.settledHeight = t.getInt("settledHeight");
-            c.energy = Math.max(0, t.getLong("energy")); c.lastUpdate = t.getLong("lastUpdate");
-            c.coalUnit = Math.max(60000, t.getLong("coalUnit")); c.eligibleAt = t.getLong("eligibleAt"); c.handoverAt = t.getLong("handoverAt"); c.escrow = t.getInt("escrow");
+            c.tier = Math.clamp(t.getInt("tier"), 0, Claim.UPKEEP.length - 1); c.forSale = t.getBoolean("forSale");
+            c.protectsFrom = t.getLong("protectsFrom"); c.settledRadius = t.getInt("settledRadius");
+            c.energy = Math.max(0, t.getLong("energy")); c.lastUpdate = t.getLong("lastUpdate"); c.handoverAt = t.getLong("handoverAt"); c.escrow = t.getInt("escrow");
             if (t.contains("buyer")) c.buyer = migratedOwner(t.getCompound("buyer"), leaders);
-            net.minecraft.world.ContainerHelper.loadAllItems(t, c.coalSlots, provider); c.syncCoal(); d.claims.put(c.at, c);
+            d.claims.put(c.at, c);
         }
         for (var raw : root.getList("shops", Tag.TAG_COMPOUND)) {
             var t = (CompoundTag)raw; var s = new Shop(); s.at = Address.load(t.getCompound("at")); s.owner = migratedOwner(t.getCompound("owner"), leaders);
@@ -232,11 +232,9 @@ public final class CivicData extends SavedData {
         root.remove("groups");
         var known = new ListTag(); knownPlayers.forEach((id, name) -> { var t = new CompoundTag(); t.putUUID("id", id); t.putString("name", name); known.add(t); }); root.put("knownPlayers", known);
         var cs = new ListTag();
-        for (var c : claims.values()) { var t = new CompoundTag(); t.put("at", c.at.save()); t.put("owner", c.owner.save()); t.putInt("radius", c.radius); t.putInt("height", c.height); t.putInt("upkeep", c.upkeep);
+        for (var c : claims.values()) { var t = new CompoundTag(); t.put("at", c.at.save()); if (c.owner != null) t.put("owner", c.owner.save()); t.putInt("tier", c.tier); t.putBoolean("forSale", c.forSale);
             var access = new ListTag(); c.whitelist.forEach((id, name) -> { var a = new CompoundTag(); a.putUUID("id", id); a.putString("name", name); access.add(a); }); t.put("whitelist", access);
-            net.minecraft.world.ContainerHelper.saveAllItems(t, c.coalSlots, provider);
-            t.putLong("tierChangeAt", c.tierChangeAt); t.putLong("energy", c.energy); t.putLong("lastUpdate", c.lastUpdate); t.putLong("coalUnit", c.coalUnit); t.putLong("eligibleAt", c.eligibleAt);
-            t.putLong("protectsFrom", c.protectsFrom); t.putInt("settledRadius", c.settledRadius); t.putInt("settledHeight", c.settledHeight);
+            t.putLong("energy", c.energy); t.putLong("lastUpdate", c.lastUpdate); t.putLong("protectsFrom", c.protectsFrom); t.putInt("settledRadius", c.settledRadius);
             t.putLong("handoverAt", c.handoverAt); t.putInt("escrow", c.escrow); if (c.buyer != null) t.put("buyer", c.buyer.save()); cs.add(t); }
         root.put("claims", cs);
         var ss = new ListTag();

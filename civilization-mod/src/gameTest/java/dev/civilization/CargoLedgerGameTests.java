@@ -127,12 +127,12 @@ public final class CargoLedgerGameTests {
         h.assertTrue(client.count(0)==quantity&&client.load()==wheel.cargo().load()&&client.capacity()==WheelbarrowEntity.GRID.capacity(),"Signed-short menu synchronization retains full long counts and double loads");
         h.assertTrue(wheel.cargo().remove(0,32)==32,"Overloaded stock can still be taken off");h.succeed();
     }
-    @GameTest(template="industrial") public static void loadedStockpileBreakAndRevokedClaimCannotRemoveStock(GameTestHelper h){
+    @GameTest(template="industrial",batch="claim-loadedStockpileBreakAndRevokedClaimCannotRemoveStock") public static void loadedStockpileBreakAndRevokedClaimCannotRemoveStock(GameTestHelper h){
         var stock=stockpile(h);var p=player(h);stock.cargo().insert(new ItemStack(Items.STONE),10);var menu=new CargoMenu(1,p.getInventory(),stock);
         var breaking=new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(h.getLevel(),stock.getBlockPos(),stock.getBlockState(),p);StockpileBlock.breaking(breaking);
         h.assertTrue(breaking.isCanceled(),"Loaded stockpile refuses removal");
         var data=CivicData.get(h.getLevel().getServer());var claim=new CivicData.Claim();
-        claim.at=new CivicData.Address(h.getLevel().dimension().location().toString(),stock.getBlockPos());claim.owner=new CivicData.Owner(UUID.randomUUID(),false);claim.radius=8;claim.height=32;claim.upkeep=1;claim.coalUnit=3600000;claim.energy=claim.coalUnit*200;claim.lastUpdate=System.currentTimeMillis();data.claims.put(claim.at,claim);data.rebuildIndex();
+        claim.at=new CivicData.Address(h.getLevel().dimension().location().toString(),stock.getBlockPos());claim.owner=new CivicData.Owner(UUID.randomUUID(),false);claim.tier=1;claim.energy=200*CivicData.Claim.COAL;claim.lastUpdate=System.currentTimeMillis();data.claims.put(claim.at,claim);data.rebuildIndex();
         try{menu.clicked(0,0,ClickType.QUICK_MOVE,p);h.assertTrue(stock.cargo().entry(0).count()==10&&p.getInventory().countItem(Items.STONE)==0,"Revocation blocks an already-open menu without losing cargo");}
         finally{data.claims.remove(claim.at);data.rebuildIndex();}h.succeed();
     }
