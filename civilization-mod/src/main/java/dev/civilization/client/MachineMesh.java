@@ -73,9 +73,9 @@ final class MachineMesh {
         return mesh;
     }
 
-    /** Whether the renderer moves a bone itself: `sway_` bones swing in the wind and `float_<n>` bones drift on the
-     *  model's water. */
-    static boolean driven(String name) { return name.startsWith("sway_") || name.startsWith("float_"); }
+    /** Whether the renderer drives a bone itself: `sway_` bones swing in the wind, `float_<n>` bones drift on the
+     *  model's water and `fill_<n>` levels show by how full the machine is. */
+    static boolean driven(String name) { return name.startsWith("sway_") || name.startsWith("float_") || name.startsWith("fill_"); }
 
     private void animate(GeoBone bone, Set<String> moved, boolean below) {
         boolean inside = below || moved.contains(bone.getName()) || driven(bone.getName());

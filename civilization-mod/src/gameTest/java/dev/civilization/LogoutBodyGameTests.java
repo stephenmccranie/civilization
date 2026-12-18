@@ -52,7 +52,7 @@ public final class LogoutBodyGameTests {
     private static CivicData.Claim claimAround(GameTestHelper h) {
         var d = CivicData.get(h.getLevel().getServer()); var c = new CivicData.Claim();
         c.at = new CivicData.Address("minecraft:overworld", h.absolutePos(new BlockPos(0, 1, 0))); c.owner = new CivicData.Owner(UUID.randomUUID(), false);
-        c.radius = 1; c.height = 64; c.upkeep = 1; c.coalUnit = 3600000L; c.energy = c.coalUnit * 200; c.lastUpdate = System.currentTimeMillis();
+        c.tier = 1; c.energy = 200 * CivicData.Claim.COAL; c.lastUpdate = System.currentTimeMillis();
         d.claims.put(c.at, c); d.rebuildIndex(); return c;
     }
     private static void unclaim(GameTestHelper h, CivicData.Claim c) { var d = CivicData.get(h.getLevel().getServer()); d.claims.remove(c.at); d.rebuildIndex(); }
@@ -85,7 +85,7 @@ public final class LogoutBodyGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "empty") public static void aSafeZoneLetsAPlayerLeaveAtOnceUnlessMarked(GameTestHelper h) {
+    @GameTest(template = "empty", batch = "claim-aSafeZoneLetsAPlayerLeaveAtOnceUnlessMarked") public static void aSafeZoneLetsAPlayerLeaveAtOnceUnlessMarked(GameTestHelper h) {
         var claim = claimAround(h);
         try {
             var guest = player(h, "guest"); drop(guest);

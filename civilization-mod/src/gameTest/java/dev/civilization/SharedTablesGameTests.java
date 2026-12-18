@@ -26,7 +26,7 @@ public final class SharedTablesGameTests {
     /** A live claim on the table whose whitelist lets the member in. */
     private static CivicData.Claim claim(GameTestHelper h,BlockPos pos,FakePlayer member){
         var data=CivicData.get(h.getLevel().getServer());var c=new CivicData.Claim();
-        c.at=new CivicData.Address(h.getLevel().dimension().location().toString(),pos);c.owner=new CivicData.Owner(UUID.randomUUID(),false);c.radius=2;c.height=32;c.upkeep=1;c.coalUnit=3600000;c.energy=360000000;c.lastUpdate=System.currentTimeMillis();c.whitelist.put(member.getUUID(),"crafter");data.claims.put(c.at,c);data.rebuildIndex();
+        c.at=new CivicData.Address(h.getLevel().dimension().location().toString(),pos);c.owner=new CivicData.Owner(UUID.randomUUID(),false);c.tier=1;c.energy=100*CivicData.Claim.COAL;c.lastUpdate=System.currentTimeMillis();c.whitelist.put(member.getUUID(),"crafter");data.claims.put(c.at,c);data.rebuildIndex();
         return c;
     }
     private static void unclaim(GameTestHelper h,CivicData.Claim c){var data=CivicData.get(h.getLevel().getServer());data.claims.remove(c.at);data.rebuildIndex();}
@@ -85,7 +85,7 @@ public final class SharedTablesGameTests {
         var second=open(h,other,p);h.assertTrue(second.getSlot(1).getItem().isEmpty()&&second.getSlot(0).getItem().isEmpty(),"Nearby tables have separate stock");second.removed(p);
         var reopened=open(h,pos,p);h.assertTrue(reopened.getSlot(0).getItem().is(Items.OAK_PLANKS)&&reopened.getSlot(0).getItem().getCount()==1,"An existing recipe is available immediately on reopen");reopened.removed(p);h.succeed();
     }
-    @GameTest(template="industrial") public static void revokingClaimAccessKeepsTheSharedStock(GameTestHelper h){
+    @GameTest(template="industrial",batch="claim-revokingClaimAccessKeepsTheSharedStock") public static void revokingClaimAccessKeepsTheSharedStock(GameTestHelper h){
         var pos=table(h);var p=player(h,pos);var c=claim(h,pos,p);
         try{
             var menu=open(h,pos,p);menu.getSlot(1).set(new ItemStack(Items.OAK_LOG,5));c.whitelist.clear();
@@ -135,7 +135,7 @@ public final class SharedTablesGameTests {
         h.getLevel().setBlockAndUpdate(pos,Blocks.ENCHANTING_TABLE.defaultBlockState());var replacement=enchanting(h,pos,p);
         h.assertTrue(replacement.getSlot(0).getItem().isEmpty()&&replacement.getSlot(1).getItem().isEmpty(),"A new table does not inherit removed stock");replacement.removed(p);h.succeed();
     }
-    @GameTest(template="industrial") public static void revokedAccessCannotSpendTheSharedLapis(GameTestHelper h){
+    @GameTest(template="industrial",batch="claim-revokedAccessCannotSpendTheSharedLapis") public static void revokedAccessCannotSpendTheSharedLapis(GameTestHelper h){
         var pos=enchantingTable(h);var p=player(h,pos);var c=claim(h,pos,p);
         try{
             var menu=enchanting(h,pos,p);menu.getSlot(0).set(new ItemStack(Items.BOOK));menu.getSlot(1).set(new ItemStack(Items.LAPIS_LAZULI,3));p.experienceLevel=30;

@@ -103,7 +103,7 @@
   "message.civilization.geography.dormant": "This crop will not grow here. Crouch-use a hoe to inspect the ground.",
   "message.civilization.geography.fertilizer_blocked": "Needs eligible river farmland. No fertilizer used. Crouch-use a hoe to inspect.",
   "message.civilization.geography.at": "Ground at %s â€” ",
-  "block.civilization.land_controller": "Land Controller",
+  "block.civilization.hearth": "Hearth",
   "block.civilization.trade_counter": "Trade Counter",
   "item.civilization.survey_map": "Survey Table Controller",
   "block.civilization.survey_table": "Survey Table Controller",

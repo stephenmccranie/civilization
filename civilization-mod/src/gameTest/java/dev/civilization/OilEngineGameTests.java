@@ -67,7 +67,7 @@ public class OilEngineGameTests {
   e.toggle();h.assertTrue(e.requestWork(e.getBlockPos(),1)==0,"Stopped engine supplies no work");h.succeed();
  }
 
- @GameTest(template="industrial") public static void servicePortsTakeLiquidInAndGiveNoneBack(GameTestHelper h){
+ @GameTest(template="industrial",batch="claim-servicePortsTakeLiquidInAndGiveNoneBack") public static void servicePortsTakeLiquidInAndGiveNoneBack(GameTestHelper h){
   var e=build(h,Direction.NORTH);var l=h.getLevel();e.fuel.fill(new FluidStack(IndustrialContent.FUEL.get(),1000),EXECUTE);e.oil.fill(new FluidStack(IndustrialContent.LUBE.get(),500),EXECUTE);
   for(var side:java.util.List.of(Direction.NORTH,Direction.DOWN)){
    boolean fuel=side==Direction.NORTH;var held=fuel?e.fuel:e.oil;var liquid=fuel?IndustrialContent.FUEL.get():IndustrialContent.LUBE.get();int before=held.getFluidAmount();
@@ -80,13 +80,14 @@ public class OilEngineGameTests {
    l.removeBlock(pipe,false);
   }
   var port=l.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,e.getBlockPos(),Direction.NORTH);
-  var d=CivicData.get(l.getServer());var c=new CivicData.Claim();c.at=CivicService.address(l,e.getBlockPos().north());c.owner=new CivicData.Owner(java.util.UUID.randomUUID(),false);c.radius=1;c.height=32;c.upkeep=1;c.coalUnit=3600000;c.energy=7200000;c.lastUpdate=System.currentTimeMillis();
+  // The claim's south edge is the block north of the engine, so the engine itself stays outside.
+  var d=CivicData.get(l.getServer());var c=new CivicData.Claim();c.at=CivicService.address(l,e.getBlockPos().north(32));c.owner=new CivicData.Owner(java.util.UUID.randomUUID(),false);c.tier=1;c.energy=2*CivicData.Claim.COAL;c.lastUpdate=System.currentTimeMillis();
   d.claims.put(c.at,c);d.rebuildIndex();
   try{h.assertTrue(CivicAccess.claim(l,e.getBlockPos())==null&&port.fill(new FluidStack(IndustrialContent.FUEL.get(),100),EXECUTE)==0&&e.fuel.getFluidAmount()==1100,"A cached port takes nothing across a new claim boundary");}finally{d.claims.remove(c.at);d.rebuildIndex();}
   h.succeed();
  }
 
- @GameTest(template="industrial") public static void canistersMoveWholeCansAndRespectClaims(GameTestHelper h){
+ @GameTest(template="industrial",batch="claim-canistersMoveWholeCansAndRespectClaims") public static void canistersMoveWholeCansAndRespectClaims(GameTestHelper h){
   var e=build(h,Direction.NORTH);var l=h.getLevel();var p=h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);p.setPos(e.getBlockPos().getCenter());
   var hand=net.minecraft.world.InteractionHand.MAIN_HAND;var hit=new net.minecraft.world.phys.BlockHitResult(e.getBlockPos().getCenter(),Direction.UP,e.getBlockPos(),false);
   java.util.function.Consumer<net.minecraft.world.item.ItemStack> use=can->{p.setItemInHand(hand,can);e.getBlockState().useItemOn(can,l,p,hand,hit);};
@@ -103,7 +104,7 @@ public class OilEngineGameTests {
   h.assertTrue(e.fuel.isEmpty()&&e.oil.getFluidAmount()==2000&&p.getMainHandItem().is(empty),"With under 1,000 mB of fuel the canister stays empty and the oil stays put");
   p.setShiftKeyDown(true);use.accept(new net.minecraft.world.item.ItemStack(empty));p.setShiftKeyDown(false);
   h.assertTrue(e.oil.getFluidAmount()==1000&&p.getMainHandItem().is(lube),"Sneaking draws oil instead");
-  var d=CivicData.get(l.getServer());var c=new CivicData.Claim();c.at=CivicService.address(l,e.getBlockPos());c.owner=new CivicData.Owner(java.util.UUID.randomUUID(),false);c.radius=1;c.height=32;c.upkeep=1;c.coalUnit=3600000;c.energy=7200000;c.lastUpdate=System.currentTimeMillis();
+  var d=CivicData.get(l.getServer());var c=new CivicData.Claim();c.at=CivicService.address(l,e.getBlockPos());c.owner=new CivicData.Owner(java.util.UUID.randomUUID(),false);c.tier=1;c.energy=2*CivicData.Claim.COAL;c.lastUpdate=System.currentTimeMillis();
   d.claims.put(c.at,c);d.rebuildIndex();
   try{
    use.accept(new net.minecraft.world.item.ItemStack(fuel));h.assertTrue(e.fuel.isEmpty()&&p.getMainHandItem().is(fuel),"An outsider's canister pours nothing into a claimed engine");

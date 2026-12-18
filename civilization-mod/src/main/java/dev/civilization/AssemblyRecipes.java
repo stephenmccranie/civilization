@@ -37,7 +37,7 @@ final class AssemblyRecipes {
         add(jobs,"civilization:prospecting_rod",1,item("civilization:iron_rod",1),item("minecraft:stick",2));
         add(jobs,"civilization:refinery_flue",4,item("civilization:industrial_casing",4));
         add(jobs,"civilization:refinery_port",2,item("civilization:iron_plate",4),item("civilization:copper_plate",1));
-        add(jobs,"civilization:land_controller",1,item("minecraft:stone_bricks",4),item("civilization:mineral_coal",4),item("minecraft:iron_block",1));
+        add(jobs,"civilization:hearth",1,item("minecraft:stone_bricks",4),item("civilization:mineral_coal",4),item("minecraft:iron_block",1));
         add(jobs,"civilization:survey_table_section",1,item("minecraft:paper",1),item("minecraft:oak_slab",1),item("civilization:copper_plate",1));
         add(jobs,"civilization:trade_counter",1,tag("minecraft:planks",6),item("civilization:iron_plate",2),item("minecraft:chest",1));
         add(jobs,"civilization:gladiator_pit",1,item("minecraft:stone_bricks",4),item("civilization:copper_plate",4),item("civilization:iron_plate",1));

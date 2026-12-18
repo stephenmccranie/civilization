@@ -76,7 +76,7 @@ public final class ContainerMenuGameTests {
         h.assertTrue(!c.armful()||blocks(container)<=BlockCarry.LIMIT,c.name()+", "+when+": holds more than an armful of building blocks: "+blocks(container));
     }
 
-    @GameTest(template="industrial") public static void everyContainerMenuConservesGoodsKeepsTheCarryingLimitsAndRechecksAccess(GameTestHelper h){
+    @GameTest(template="industrial",batch="claim-everyContainerMenuConservesGoodsKeepsTheCarryingLimitsAndRechecksAccess") public static void everyContainerMenuConservesGoodsKeepsTheCarryingLimitsAndRechecksAccess(GameTestHelper h){
         var level=h.getLevel();
         for(int x=3;x<=9;x++)for(int z=3;z<=9;z++)for(int y=0;y<=4;y++)h.setBlock(new BlockPos(x,y,z),y==0?Blocks.STONE:Blocks.AIR);
         h.setBlock(PALLET,CargoContent.STOCKPILE.get());var pallet=((StockpileEntity)h.getBlockEntity(PALLET)).cargo();var at=h.absolutePos(CONTAINER);
@@ -109,7 +109,7 @@ public final class ContainerMenuGameTests {
             rules(h,"after shift-clicking its own slots back",c,container,p,start,census(container,p,menu,pallet));
 
             var d=CivicData.get(level.getServer());var claim=new CivicData.Claim();claim.at=new CivicData.Address("minecraft:overworld",at);claim.owner=new CivicData.Owner(UUID.randomUUID(),false);
-            claim.radius=4;claim.height=32;claim.upkeep=1;claim.coalUnit=3600000;claim.energy=7200000;claim.lastUpdate=System.currentTimeMillis();
+            claim.tier=1;claim.energy=2*CivicData.Claim.COAL;claim.lastUpdate=System.currentTimeMillis();
             p.getInventory().setItem(10,new ItemStack(Items.STICK,3));container.setItem(0,new ItemStack(Items.APPLE,2));var shut=census(container,p,menu,pallet);
             d.claims.put(claim.at,claim);d.rebuildIndex();
             try{

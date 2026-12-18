@@ -22,9 +22,11 @@ public class CivicGameTests {
     private static FakePlayer player(GameTestHelper h) {
         var p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "civic-test")); p.setGameMode(GameType.SURVIVAL); return p;
     }
+    private static final long COAL = CivicData.Claim.COAL;
+    /** A burning tier I claim, 64 blocks wide, holding 200 Coal. */
     private static CivicData.Claim claim(CivicData d, UUID owner, BlockPos pos, long now) {
         var c = new CivicData.Claim(); c.at = new CivicData.Address("minecraft:overworld", pos); c.owner = new CivicData.Owner(owner, false);
-        c.radius = 8; c.height = 32; c.upkeep = 1; c.coalUnit = 3600000; c.energy = c.coalUnit * 200; c.lastUpdate = now; c.eligibleAt = now;
+        c.tier = 1; c.energy = COAL * 200; c.lastUpdate = now;
         d.claims.put(c.at, c); d.rebuildIndex(); return c;
     }
     private static void put(CivicData.Shop s, int slot, net.minecraft.world.item.Item item, int count) { s.inventory.set(slot,new ItemStack(item,count)); }
@@ -51,39 +53,48 @@ public class CivicGameTests {
     }
     @GameTest(template = "empty") public static void takeoverDeadlineAndEscrowSurviveSerialization(GameTestHelper h) {
         long now = 1000000; var d = new CivicData(); var seller = UUID.randomUUID(); var buyer = UUID.randomUUID(); var c = claim(d, seller, BlockPos.ZERO, now);
-        c.buyer = new CivicData.Owner(buyer, false); c.escrow = 400; c.handoverAt = now + CivicConfig.MOVE_MILLIS;
+        c.forSale = true; c.buyer = new CivicData.Owner(buyer, false); c.escrow = 400; c.handoverAt = now + CivicData.Claim.MOVE_MILLIS;
         var restored = CivicData.load(d.save(new CompoundTag(), h.getLevel().registryAccess()), h.getLevel().registryAccess());
         var copy = restored.claims.get(c.at); restored.settle(copy, c.handoverAt + 3600000);
-        h.assertTrue(copy.owner.id().equals(buyer) && copy.buyer == null && copy.escrow == 0, "Offline handover resolves exactly once");
-        h.assertTrue(copy.energy == 31 * c.coalUnit, "One week plus one hour of real upkeep consumed");
+        h.assertTrue(copy.owner.id().equals(buyer) && copy.buyer == null && copy.escrow == 0 && !copy.forSale, "Offline handover resolves exactly once and closes the sale");
+        h.assertTrue(copy.energy == 151 * COAL, "Forty-eight hours plus one hour of real upkeep consumed");
         h.assertTrue(restored.parcels.size() == 1 && restored.parcels.getFirst().coal() == 400 && restored.parcels.getFirst().recipient().id().equals(seller), "Seller receives held payment");
         restored.settle(copy, c.handoverAt + 7200000); h.assertTrue(restored.parcels.size() == 1, "Settlement retry cannot duplicate payment"); h.succeed();
     }
     @GameTest(template = "empty") public static void exhaustionCancelsAndRefundsBeforeHandover(GameTestHelper h) {
         long now = 1000000; var d = new CivicData(); var seller = UUID.randomUUID(); var buyer = UUID.randomUUID(); var c = claim(d, seller, BlockPos.ZERO, now);
-        c.energy = c.coalUnit; c.buyer = new CivicData.Owner(buyer, false); c.escrow = 2; c.handoverAt = now + CivicConfig.MOVE_MILLIS;
-        d.settle(c, now + CivicConfig.MOVE_MILLIS * 2);
+        c.energy = COAL; c.buyer = new CivicData.Owner(buyer, false); c.escrow = 2; c.handoverAt = now + CivicData.Claim.MOVE_MILLIS;
+        d.settle(c, now + CivicData.Claim.MOVE_MILLIS * 2);
         h.assertTrue(c.energy == 0 && c.owner.id().equals(seller) && c.buyer == null && c.escrow == 0, "Exhaustion cancels transfer and protection");
         h.assertTrue(d.parcels.size() == 1 && d.parcels.getFirst().recipient().id().equals(buyer) && d.parcels.getFirst().coal() == 2, "Buyer alone receives full refund");
-        h.assertTrue(d.activeAt("minecraft:overworld", BlockPos.ZERO, now + CivicConfig.MOVE_MILLIS * 3) == null, "No grace protection");
-        d.settle(c, now + CivicConfig.MOVE_MILLIS * 3); h.assertTrue(d.parcels.size() == 1, "Refund cannot repeat"); h.succeed();
+        h.assertTrue(d.activeAt("minecraft:overworld", BlockPos.ZERO, now + CivicData.Claim.MOVE_MILLIS * 3) == null, "No grace protection");
+        d.settle(c, now + CivicData.Claim.MOVE_MILLIS * 3); h.assertTrue(d.parcels.size() == 1, "Refund cannot repeat"); h.succeed();
     }
-    @GameTest(template = "empty") public static void takeoverLocksReserveAndSizeButAllowsFuel(GameTestHelper h) {
+    @GameTest(template = "empty") public static void saleLocksReserveAndTierButAllowsFuel(GameTestHelper h) {
         var d = new CivicData(); var seller = player(h); var buyer = player(h); long now = System.currentTimeMillis(); var c = claim(d, seller.getUUID(), BlockPos.ZERO, now);
-        buyer.getInventory().setItem(0, KilnContent.MINERAL_COAL.toStack(32)); c.energy = 10 * c.coalUnit;
-        CivicService.takeover(d, c, buyer, now, 20, c.owner);
-        h.assertTrue(c.buyer != null && c.escrow == 20 && CivicItems.count(buyer, KilnContent.MINERAL_COAL.toStack()) == 12, "Actual reserve fixes paid price");
-        CivicService.withdraw(d, c, seller, now); CivicService.resize(d, c, seller, 8, now);
-        h.assertTrue(c.energy == 10 * c.coalUnit && c.radius == 8, "Cannot withdraw locked energy or resize");
-        CivicService.fund(d, c, buyer, now); h.assertTrue(c.energy == 22 * c.coalUnit && c.escrow == 20, "Buyer can maintain power without repricing"); h.succeed();
+        for (int i = 0; i < 36; i++) buyer.getInventory().setItem(i, KilnContent.MINERAL_COAL.toStack(32)); c.energy = 10 * COAL;
+        int price = c.price(); h.assertTrue(price == 5 * 168, "A takeover costs five times a siege's stake, at least a week of upkeep");
+        CivicService.buy(d, c, buyer, now, price);
+        h.assertTrue(c.buyer == null && CivicItems.count(buyer, KilnContent.MINERAL_COAL.toStack()) == 1152, "A claim not open to sale cannot be bought");
+        CivicService.sale(d, c, buyer, now); h.assertTrue(!c.forSale, "Only the owner opens the claim to sale");
+        CivicService.sale(d, c, seller, now); CivicService.buy(d, c, seller, now, price);
+        h.assertTrue(c.forSale && c.buyer == null, "The owner cannot buy their own claim");
+        CivicService.buy(d, c, buyer, now, price - 1); h.assertTrue(c.buyer == null, "A changed price must be reviewed again");
+        CivicService.buy(d, c, buyer, now, price);
+        h.assertTrue(c.buyer != null && c.escrow == price && c.handoverAt == now + CivicData.Claim.MOVE_MILLIS && CivicItems.count(buyer, KilnContent.MINERAL_COAL.toStack()) == 1152 - price, "The price is paid whole and the owner has 48 hours");
+        CivicService.take(d, c, seller, now); CivicService.follow(d, c, 2, now); CivicService.sale(d, c, seller, now);
+        h.assertTrue(c.energy == 10 * COAL && c.tier == 1 && c.forSale, "The reserve, tier and sale are locked during the move");
+        var coal = KilnContent.MINERAL_COAL.toStack(12); CivicService.feed(d, c, buyer, coal, now);
+        h.assertTrue(c.energy == 22 * COAL && c.escrow == price && coal.isEmpty(), "Buyer can keep the hearth fed without repricing"); h.succeed();
     }
     @GameTest(template = "empty") public static void claimBoundsOverlapAndUpkeepScale(GameTestHelper h) {
         var d = new CivicData(); long now = 1000000; var a = claim(d, UUID.randomUUID(), BlockPos.ZERO, now);
-        h.assertTrue(a.contains(new BlockPos(-8, -16, -8)) && a.contains(new BlockPos(7, 15, 7)) && !a.contains(new BlockPos(8, 0, 0)), "Half-open claim bounds are exact");
-        var b = claim(d, UUID.randomUUID(), new BlockPos(16, 0, 0), now);
-        h.assertTrue(!d.conflicts(b, now), "Adjacent claims fit without overlap"); b.radius = 16; b.upkeep = 4; h.assertTrue(d.conflicts(b, now), "Expansion detects overlap");
+        h.assertTrue(a.contains(new BlockPos(-32, -32, -32)) && a.contains(new BlockPos(31, 31, 31)) && !a.contains(new BlockPos(32, 0, 0)) && !a.contains(new BlockPos(0, 32, 0)), "Half-open claim bounds are exact");
+        var b = claim(d, UUID.randomUUID(), new BlockPos(64, 0, 0), now);
+        h.assertTrue(!d.conflicts(b, now), "Adjacent claims fit without overlap"); b.tier = 2; h.assertTrue(d.conflicts(b, now), "Expansion detects overlap");
         d.settle(a, now + 1000); d.settle(b, now + 1000);
-        h.assertTrue(a.energy == 200 * a.coalUnit - 1000 && b.energy == 200 * b.coalUnit - 4000, "Fourfold area costs fourfold energy"); h.succeed();
+        h.assertTrue(a.energy == 200 * COAL - 1000 && b.energy == 200 * COAL - 4000, "Fourfold area costs fourfold energy");
+        b.tier = 0; d.settle(b, now + 2000); h.assertTrue(b.energy == 200 * COAL - 4000 && !b.contains(b.at.pos()), "An unbuilt hearth holds no ground and burns nothing"); h.succeed();
     }
     @GameTest(template = "empty") public static void whitelistAccessRevokesFromOpenContainers(GameTestHelper h) {
         var d = CivicData.get(h.getLevel().getServer()); var leader = player(h); var member = player(h); var outsider = player(h);
@@ -100,22 +111,25 @@ public class CivicGameTests {
         } finally { d.claims.remove(c.at); d.rebuildIndex(); }
         h.succeed();
     }
-    @GameTest(template = "empty") public static void pendingControllerRemovalPreservesEscrow(GameTestHelper h) {
-        var level = h.getLevel(); var d = CivicData.get(level.getServer()); var seller = player(h); var pos = new BlockPos(200064, 64, 200000);
-        level.setBlockAndUpdate(pos, CivicContent.LAND.get().defaultBlockState()); var c = claim(d, seller.getUUID(), pos, System.currentTimeMillis()); c.buyer = new CivicData.Owner(UUID.randomUUID(), false); c.escrow = 400; c.handoverAt = c.lastUpdate + CivicConfig.MOVE_MILLIS;
+    @GameTest(template = "empty") public static void pendingSaleSurvivesHearthRemoval(GameTestHelper h) {
+        var level = h.getLevel(); var d = CivicData.get(level.getServer()); var seller = player(h); var pos = new BlockPos(201000, 64, 200000);
+        level.setBlockAndUpdate(pos, CivicContent.HEARTH.get().defaultBlockState()); var c = claim(d, seller.getUUID(), pos, System.currentTimeMillis()); c.buyer = new CivicData.Owner(UUID.randomUUID(), false); c.escrow = 400; c.handoverAt = c.lastUpdate + CivicData.Claim.MOVE_MILLIS;
         try {
             level.removeBlock(pos, false);
             h.assertTrue(d.claims.get(c.at) == c && c.escrow == 400 && c.buyer != null, "Physical removal cannot release escrow or erase pending claim");
-            level.setBlockAndUpdate(pos, CivicContent.LAND.get().defaultBlockState()); CivicService.placed(level, pos, seller, true);
-            h.assertTrue(d.claims.get(c.at) == c, "Replacement controller reconnects to the original obligation");
+            level.setBlockAndUpdate(pos, CivicContent.HEARTH.get().defaultBlockState());
+            h.assertTrue(CivicService.claim(d, c.at) == c, "A replacement hearth reconnects to the original obligation");
+            c.buyer = null; c.energy = 200 * COAL + COAL / 2; level.removeBlock(pos, false);
+            h.assertTrue(!d.claims.containsKey(c.at) && level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(2), e -> e.getItem().is(KilnContent.MINERAL_COAL.get())).stream().mapToInt(e -> e.getItem().getCount()).sum() == 200,
+                    "Outside a sale, breaking the hearth drops its whole Coal and gives up the ground");
         } finally { d.claims.remove(c.at); d.rebuildIndex(); }
         h.succeed();
     }
     @GameTest(template = "empty") public static void ghostSelectionAndStorageAreSeparate(GameTestHelper h) {
         var p=player(h); var d=CivicData.get(p.server); var pos=new BlockPos(200128,64,200000); var level=h.getLevel();
-        level.setBlockAndUpdate(pos,CivicContent.SHOP.get().defaultBlockState()); CivicService.placed(level,pos,p,false); var at=CivicService.address(level,pos); var s=d.shops.get(at); p.setPos(net.minecraft.world.phys.Vec3.atCenterOf(pos));
+        level.setBlockAndUpdate(pos,CivicContent.SHOP.get().defaultBlockState()); CivicService.placedShop(level,pos,p); var at=CivicService.address(level,pos); var s=d.shops.get(at); p.setPos(net.minecraft.world.phys.Vec3.atCenterOf(pos));
         try {
-            var m=new CivicMenu(8,p,at,false); m.setCarried(new ItemStack(Items.DIAMOND,3)); m.clicked(27,0,ClickType.PICKUP,p);
+            var m=new CivicMenu(8,p,at); m.setCarried(new ItemStack(Items.DIAMOND,3)); m.clicked(27,0,ClickType.PICKUP,p);
             h.assertTrue(s.template.is(Items.DIAMOND) && m.getCarried().getCount()==3 && s.count(s.template)==0,"Selector copies exactly one template without consuming cursor or adding stock");
             m.setCarried(ItemStack.EMPTY); m.clicked(27,0,ClickType.QUICK_MOVE,p); m.clicked(27,0,ClickType.SWAP,p); m.clicked(27,0,ClickType.PICKUP_ALL,p);
             h.assertTrue(m.getCarried().isEmpty() && s.template.is(Items.DIAMOND),"Ghost cannot be extracted by inventory click variants");
@@ -137,9 +151,9 @@ public class CivicGameTests {
         h.assertTrue(restored.canUse(restored.claims.get(c.at),friend),"Whitelist persists"); h.succeed();
     }
     @GameTest(template = "empty") public static void hoppersCannotMoveStockAcrossClaimBoundaries(GameTestHelper h) {
-        var level = h.getLevel(); var d = CivicData.get(level.getServer()); var pos = new BlockPos(200192, 64, 200000);
+        var level = h.getLevel(); var d = CivicData.get(level.getServer()); var pos = new BlockPos(202000, 64, 200000);
         var c = claim(d, UUID.randomUUID(), pos, System.currentTimeMillis());
-        var hopperPos = pos.offset(-9, 0, 0); var chestPos = hopperPos.east();
+        var hopperPos = pos.offset(-33, 0, 0); var chestPos = hopperPos.east();
         try {
             var state = Blocks.HOPPER.defaultBlockState().setValue(net.minecraft.world.level.block.HopperBlock.FACING, net.minecraft.core.Direction.EAST);
             level.setBlockAndUpdate(hopperPos, state); level.setBlockAndUpdate(chestPos, Blocks.CHEST.defaultBlockState());
@@ -164,8 +178,8 @@ public class CivicGameTests {
     }
     @GameTest(template = "empty") public static void bucketAndDispenserCannotPlaceAcrossClaimEdge(GameTestHelper h) {
         var level = h.getLevel(); var d = CivicData.get(level.getServer()); var outsider = player(h);
-        var pos = new BlockPos(200256, 64, 200000); var c = claim(d, UUID.randomUUID(), pos, System.currentTimeMillis());
-        var source = pos.offset(-9, 0, 0); var target = source.east();
+        var pos = new BlockPos(203000, 64, 200000); var c = claim(d, UUID.randomUUID(), pos, System.currentTimeMillis());
+        var source = pos.offset(-33, 0, 0); var target = source.east();
         try {
             h.assertTrue(!outsider.mayUseItemAt(target, net.minecraft.core.Direction.EAST, Items.WATER_BUCKET.getDefaultInstance()), "Direct bucket destination checks claim access");
             var state = Blocks.DISPENSER.defaultBlockState().setValue(net.minecraft.world.level.block.DispenserBlock.FACING, net.minecraft.core.Direction.EAST);
@@ -189,66 +203,92 @@ public class CivicGameTests {
         } finally { d.claims.remove(c.at); d.rebuildIndex(); level.removeBlock(pos, false); }
         h.succeed();
     }
-    @GameTest(template = "empty") public static void coalSlotsConserveFuelAndRejectUnauthorizedMoves(GameTestHelper h) {
-        var d = CivicData.get(h.getLevel().getServer()); var p = player(h); var pos = new BlockPos(210000, 64, 200000);
-        long now = System.currentTimeMillis(); var c = claim(d, p.getUUID(), pos, now);
-        c.energy = c.coalUnit * 10 + c.coalUnit / 2; c.lastUpdate = now + 60000;
-        p.setPos(net.minecraft.world.phys.Vec3.atCenterOf(pos));
-        try {
-            var menu = new LandMenu(9, p.getInventory(), p, c);
-            p.getInventory().setItem(0, KilnContent.MINERAL_COAL.toStack(8));
-            menu.clicked(54, 0, ClickType.QUICK_MOVE, p);
-            h.assertTrue(c.energy == c.coalUnit * 18 + c.coalUnit / 2 && p.getInventory().getItem(0).isEmpty(), "Shift-click deposits real coal while preserving burning fraction");
-            menu.clicked(0, 1, ClickType.PICKUP, p);
-            h.assertTrue(menu.getCarried().getCount() == 9 && c.energy == c.coalUnit * 9 + c.coalUnit / 2, "Right-click takes half a stack exactly");
-            menu.clicked(1, 0, ClickType.PICKUP, p);
-            h.assertTrue(menu.getCarried().isEmpty() && c.coalSlots.get(1).getCount() == 9 && c.energy == c.coalUnit * 18 + c.coalUnit / 2, "Moving fuel between slots conserves energy");
-            p.getInventory().setItem(0, Items.DIAMOND.getDefaultInstance()); menu.clicked(54, 0, ClickType.QUICK_MOVE, p);
-            h.assertTrue(p.getInventory().getItem(0).is(Items.DIAMOND), "Non-coal stays in player inventory");
-            c.buyer = new CivicData.Owner(UUID.randomUUID(), false); c.handoverAt = now + CivicConfig.MOVE_MILLIS;
-            menu.clicked(0, 0, ClickType.QUICK_MOVE, p); menu.clicked(1, 0, ClickType.SWAP, p);
-            h.assertTrue(c.energy == c.coalUnit * 18 + c.coalUnit / 2 && c.coalSlots.get(1).getCount() == 9, "Funded takeover blocks extraction and swapping");
-            c.buyer = null; c.owner = new CivicData.Owner(UUID.randomUUID(), false); c.whitelist.put(p.getUUID(), "friend");
-            c.whitelist.clear(); menu.clicked(0, 0, ClickType.PICKUP, p);
-            h.assertTrue(menu.getCarried().isEmpty(), "Revocation immediately blocks an already-open fuel slot");
-        } finally { d.claims.remove(c.at); d.rebuildIndex(); }
-        h.succeed();
+    @GameTest(template = "empty") public static void feedingAndTakingConserveCoal(GameTestHelper h) {
+        var d = new CivicData(); var owner = player(h); var friend = player(h); var outsider = player(h); long now = System.currentTimeMillis();
+        var c = claim(d, owner.getUUID(), BlockPos.ZERO, now); c.energy = COAL * 10 + COAL / 2; c.whitelist.put(friend.getUUID(), "friend");
+        var held = KilnContent.MINERAL_COAL.toStack(8); CivicService.feed(d, c, owner, held, now);
+        h.assertTrue(c.energy == COAL * 18 + COAL / 2 && held.isEmpty(), "Feeding adds the held Coal and keeps the burning fraction");
+        held = KilnContent.MINERAL_COAL.toStack(8); CivicService.feed(d, c, outsider, held, now);
+        h.assertTrue(c.energy == COAL * 18 + COAL / 2 && held.getCount() == 8, "Outsiders cannot feed a burning hearth");
+        CivicService.take(d, c, outsider, now); h.assertTrue(c.energy == COAL * 18 + COAL / 2, "Outsiders cannot take Coal");
+        CivicService.take(d, c, friend, now);
+        h.assertTrue(CivicItems.count(friend, KilnContent.MINERAL_COAL.toStack()) == 18 && c.energy == COAL / 2, "The whitelist takes whole Coal, leaving the burning fraction");
+        c.energy = CivicService.MAX_RESERVE * COAL - COAL; held = KilnContent.MINERAL_COAL.toStack(8); CivicService.feed(d, c, owner, held, now);
+        h.assertTrue(c.energy == CivicService.MAX_RESERVE * COAL && held.getCount() == 7, "The bays take only what they have room for");
+        c.energy = 0; held = KilnContent.MINERAL_COAL.toStack(4); CivicService.feed(d, c, outsider, held, now);
+        h.assertTrue(c.owner.id().equals(outsider.getUUID()) && c.whitelist.isEmpty() && c.energy == 4 * COAL && c.protectsFrom == now + CivicData.Claim.PROTECT_DELAY_MILLIS, "Anyone may light a cold hearth and claim its ground anew");
+        c.tier = 0; c.energy = 0; held = KilnContent.MINERAL_COAL.toStack(4); CivicService.feed(d, c, owner, held, now);
+        h.assertTrue(c.energy == 0 && held.getCount() == 4, "An unbuilt hearth cannot be lit"); h.succeed();
     }
-    @GameTest(template = "empty") public static void generousTiersRejectOverlapAndPersist(GameTestHelper h) {
-        var d = new CivicData(); var p = player(h); long now = System.currentTimeMillis(); var c = claim(d, p.getUUID(), BlockPos.ZERO, now);
-        c.energy = 800 * c.coalUnit;
-        CivicService.tier(d, c, p, ClaimTier.DISTRICT, now);
-        h.assertTrue(c.radius == 128 && c.height == 64 && c.rate() == 16 && c.contains(new BlockPos(127,31,127)) && !c.contains(new BlockPos(128,32,128)), "Largest tier has exact generous bounds");
-        c.tierChangeAt = now; CivicService.tier(d, c, p, ClaimTier.HOMESTEAD, now); c.tierChangeAt = now;
-        long reserveBefore = c.energy;
-        claim(d, UUID.randomUUID(), new BlockPos(80,0,0), now);
-        CivicService.tier(d, c, p, ClaimTier.DISTRICT, now);
-        h.assertTrue(c.radius == 32 && c.rate() == 1 && c.height == 64 && c.energy == reserveBefore && c.tierChangeAt == now, "Rejected expansion preserves settings, fuel and cooldown");
+    /** A survival player builds a Hearth stage by stage in the world, lights it, raises it and takes its outer bay apart. */
+    @GameTest(template = "empty", batch = "hearth", timeoutTicks = 400) public static void aHearthGrowsByItsStages(GameTestHelper h) {
+        var l = h.getLevel(); var at = h.absolutePos(new BlockPos(8, 67, 8)); var d = CivicData.get(l.getServer()); var model = MachineModel.HEARTH;
+        var p = player(h); p.setPos(at.getX() + .5, at.getY(), at.getZ() - 2.5);
+        for (var cell : model.cells) { var q = ModeledMachine.position(at, net.minecraft.core.Direction.NORTH, cell); l.getChunkAt(q); l.setBlockAndUpdate(q, Blocks.AIR.defaultBlockState()); }
+        l.setBlockAndUpdate(at, CivicContent.HEARTH.get().defaultBlockState());
+        var hearth = (HearthBlockEntity)l.getBlockEntity(at); var c = CivicService.claim(d, CivicService.address(l, at));
+        long[] before = new long[1];
+        var outer = model.cells.stream().filter(cell -> cell.pieces().keySet().equals(java.util.Set.of(7))).findFirst().orElseThrow();
+        h.startSequence().thenExecute(() -> {
+            var bricks = new ItemStack(Items.BRICKS, 8);
+            h.assertTrue(!ModeledMachine.build(hearth, p, bricks) && bricks.getCount() == 8, "Stage II cannot start before stage I stands");
+            for (var stack : java.util.List.of(new ItemStack(Items.COBBLESTONE, 14), new ItemStack(Items.OAK_PLANKS, 6))) ModeledMachine.build(hearth, p, stack);
+            h.assertTrue(model.stage(hearth.build().sections) == 1, "Stage I stands from stone and planks");
+        }).thenIdle(2).thenExecute(() -> {
+            h.assertTrue(c.tier == 1 && c.energy == 0 && !hearth.working(), "A built, unlit hearth holds tier I ground but does not burn");
+            for (int i = 0; i < 4; i++) CivicService.feed(d, c, p, KilnContent.MINERAL_COAL.toStack(64), System.currentTimeMillis());
+            h.assertTrue(c.coal() == 256 && d.owns(c.owner, p.getUUID()), "Feeding lights the hearth for its feeder");
+        }).thenIdle(21).thenExecute(() -> {
+            h.assertTrue(hearth.working() && hearth.fill() == 2 && l.getBlockState(at).getLightEmission() == 15, "The fire burns, lights the ground and its heap shows the reserve");
+            for (var stack : java.util.List.of(new ItemStack(Items.BRICKS, 18), new ItemStack(Items.IRON_INGOT, 4), new ItemStack(Items.OAK_PLANKS, 6))) ModeledMachine.build(hearth, p, stack);
+            h.assertTrue(model.stage(hearth.build().sections) == 2, "Stage II stands from brick, iron and planks");
+            before[0] = c.energy;
+        }).thenIdle(2).thenExecute(() -> {
+            long spent = before[0] - c.energy;
+            h.assertTrue(c.tier == 2 && spent >= 96 * COAL && spent < 96 * COAL + 4 * 10_000, "Rising draws the warm-up from the reserve: " + spent);
+            before[0] = c.energy; l.destroyBlock(ModeledMachine.position(at, net.minecraft.core.Direction.NORTH, outer), false);
+            h.assertTrue(model.stage(hearth.build().sections) == 1, "Breaking the second bay takes stage II down to stage I");
+        }).thenIdle(2).thenExecute(() -> {
+            h.assertTrue(c.tier == 1 && before[0] - c.energy < 4 * 10_000, "Stepping down costs no Coal");
+            l.removeBlock(at, false); d.claims.remove(c.at); d.rebuildIndex();
+        }).thenSucceed();
+    }
+    @GameTest(template = "empty") public static void hearthStagesSetTheTierWithAWarmUp(GameTestHelper h) {
+        var d = new CivicData(); long now = System.currentTimeMillis(); var c = claim(d, UUID.randomUUID(), BlockPos.ZERO, now); c.energy = 800 * COAL;
+        CivicService.follow(d, c, 3, now);
+        h.assertTrue(c.tier == 3 && c.rate() == 16 && c.energy == 416 * COAL && c.contains(new BlockPos(127, 31, 127)) && !c.contains(new BlockPos(128, 32, 128)), "Rising warms the new stage with 24 hours of its upkeep");
+        CivicService.follow(d, c, 1, now);
+        h.assertTrue(c.tier == 1 && c.energy == 416 * COAL, "Taking the outer stages apart steps down at once and costs no Coal");
+        claim(d, UUID.randomUUID(), new BlockPos(80, 0, 0), now);
+        h.assertTrue(!CivicService.follow(d, c, 3, now).isEmpty() && c.tier == 1 && c.energy == 416 * COAL, "A rise over a burning neighbour waits and charges nothing");
+        c.energy = 96 * COAL; d.claims.values().removeIf(other -> other != c); d.rebuildIndex();
+        h.assertTrue(!CivicService.follow(d, c, 2, now).isEmpty() && c.tier == 1 && c.energy == 96 * COAL, "A warm-up that would empty the reserve waits");
+        c.energy = 97 * COAL; CivicService.follow(d, c, 2, now); h.assertTrue(c.tier == 2 && c.energy == COAL, "Once the reserve covers it, the hearth rises");
+        c.energy = 0; CivicService.follow(d, c, 3, now); h.assertTrue(c.tier == 3 && c.energy == 0, "A cold hearth rises without a warm-up");
         var restored = CivicData.load(d.save(new CompoundTag(), h.getLevel().registryAccess()), h.getLevel().registryAccess());
-        h.assertTrue(restored.claims.get(c.at).radius == 32 && restored.claims.get(c.at).height == 64, "Tier persists"); h.succeed();
+        h.assertTrue(restored.claims.get(c.at).tier == 3, "Tier persists"); h.succeed();
     }
     @GameTest(template = "empty") public static void legacyGroupsBecomePersonalWhitelists(GameTestHelper h) {
         var d = new CivicData(); var group = UUID.randomUUID(); var leader = UUID.randomUUID(); var member = UUID.randomUUID();
         var c = claim(d, group, BlockPos.ZERO, 1000000); c.owner = new CivicData.Owner(group, true);
         var root = d.save(new CompoundTag(), h.getLevel().registryAccess());
-        var ct = root.getList("claims", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0); ct.remove("height"); ct.remove("upkeep");
         var g = new CompoundTag(); g.putUUID("id", group); g.putUUID("leader", leader);
         var members = new net.minecraft.nbt.ListTag(); members.add(net.minecraft.nbt.NbtUtils.createUUID(leader)); members.add(net.minecraft.nbt.NbtUtils.createUUID(member)); g.put("members", members);
         var groups = new net.minecraft.nbt.ListTag(); groups.add(g); root.put("groups", groups);
         var restored = CivicData.load(root, h.getLevel().registryAccess()); var copy = restored.claims.get(c.at);
         h.assertTrue(restored.owns(copy.owner, leader) && restored.canUse(copy, member) && !copy.owner.group(), "Leader owns and former members retain per-claim access");
-        h.assertTrue(copy.radius == 8 && copy.height == 32 && copy.rate() == 1 && copy.coalSlots.stream().mapToInt(ItemStack::getCount).sum() == 200, "Legacy geometry and reserve preserved");
+        h.assertTrue(copy.tier == 1 && copy.coal() == 200, "Tier and reserve preserved");
         h.assertTrue(!restored.save(new CompoundTag(), h.getLevel().registryAccess()).contains("groups"), "New save contains no formal groups"); h.succeed();
     }
-    @GameTest(template = "empty") public static void largeTakeoverCanBeFundedInPhysicalTrips(GameTestHelper h) {
-        var d = new CivicData(); var buyer = player(h); long now = System.currentTimeMillis(); var c = claim(d, UUID.randomUUID(), BlockPos.ZERO, now); c.energy = 800 * c.coalUnit;
-        for (int i = 0; i < 36; i++) buyer.getInventory().setItem(i, KilnContent.MINERAL_COAL.toStack(32));
-        CivicService.takeover(d, c, buyer, now, 1600, c.owner);
-        h.assertTrue(c.buyer == null && d.availableCoal(c.at, buyer.getUUID()) == 1152 && CivicItems.count(buyer, KilnContent.MINERAL_COAL.toStack()) == 0, "Partial physical delivery does not reserve the land");
-        h.assertTrue(d.collect(c.at, buyer) == 32, "Unfinished payment is reclaimable");
-        for (int i = 0; i < 15; i++) buyer.getInventory().setItem(i, KilnContent.MINERAL_COAL.toStack(32));
-        CivicService.takeover(d, c, buyer, now, 1600, c.owner);
-        h.assertTrue(c.buyer != null && c.escrow == 1600 && d.availableCoal(c.at, buyer.getUUID()) == 0 && CivicItems.count(buyer, KilnContent.MINERAL_COAL.toStack()) == 0, "Remaining delivery completes exact escrow once"); h.succeed();
+    @GameTest(template = "empty") public static void aPurchaseIsPaidWholeOrNotAtAll(GameTestHelper h) {
+        var d = new CivicData(); var buyer = player(h); long now = System.currentTimeMillis(); var c = claim(d, UUID.randomUUID(), BlockPos.ZERO, now); c.forSale = true;
+        int price = c.price(); h.assertTrue(price == 1000, "The price is five times the stored Coal when that exceeds a week of upkeep");
+        for (int i = 0; i < 31; i++) buyer.getInventory().setItem(i, KilnContent.MINERAL_COAL.toStack(32));
+        CivicService.buy(d, c, buyer, now, price);
+        h.assertTrue(c.buyer == null && d.parcels.isEmpty() && CivicItems.count(buyer, KilnContent.MINERAL_COAL.toStack()) == 992, "A short payment takes nothing and reserves nothing");
+        buyer.getInventory().setItem(31, KilnContent.MINERAL_COAL.toStack(8));
+        CivicService.buy(d, c, buyer, now, price);
+        h.assertTrue(c.buyer != null && c.escrow == price && CivicItems.count(buyer, KilnContent.MINERAL_COAL.toStack()) == 0, "The whole price is taken once"); h.succeed();
     }
     @GameTest(template = "empty") public static void barterRequiresMatchingComponents(GameTestHelper h) {
         var d=new CivicData(); var p=player(h); var s=new CivicData.Shop(); s.template=Items.IRON_PICKAXE.getDefaultInstance(); s.template.setDamageValue(12); put(s,0,KilnContent.MINERAL_COAL.get(),2);
@@ -267,31 +307,11 @@ public class CivicGameTests {
         var restored=CivicData.load(d.save(new CompoundTag(),h.getLevel().registryAccess()),h.getLevel().registryAccess());
         h.assertTrue(restored.availableCoal(at,owner.id())==288 && restored.shops.get(at).count(s.payment)==864,"Migration cannot duplicate stock on next load"); h.succeed();
     }
-    @GameTest(template = "empty") public static void tierChangeConsumesFuelAndPersistsCooldown(GameTestHelper h) {
-        var d=new CivicData(); var p=player(h); long now=System.currentTimeMillis(); var c=claim(d,p.getUUID(),BlockPos.ZERO,now); c.energy=500*c.coalUnit;
-        CivicService.tier(d,c,p,ClaimTier.ESTATE,now);
-        h.assertTrue(c.energy==404*c.coalUnit && c.tierChangeAt==now+CivicConfig.TIER_COOLDOWN_MILLIS,"Upgrade consumes 96 coal and starts real-time cooldown");
-        CivicService.tier(d,c,p,ClaimTier.HOMESTEAD,now);
-        h.assertTrue(c.radius==64 && c.energy==404*c.coalUnit,"Immediate downgrade is blocked without charging");
-        var restored=CivicData.load(d.save(new CompoundTag(),h.getLevel().registryAccess()),h.getLevel().registryAccess()); var copy=restored.claims.get(c.at);
-        h.assertTrue(copy.tierChangeAt==c.tierChangeAt,"Restart preserves deadline");
-        long deadline=copy.tierChangeAt; CivicService.tier(restored,copy,p,ClaimTier.HOMESTEAD,deadline);
-        h.assertTrue(copy.radius==32 && copy.energy==284*copy.coalUnit && copy.tierChangeAt==deadline+CivicConfig.TIER_COOLDOWN_MILLIS,"After 24 hours, upkeep burns 96 and downgrade costs 24 more");
-        long next=copy.tierChangeAt; CivicService.tier(restored,copy,p,ClaimTier.HOMESTEAD,deadline);
-        h.assertTrue(copy.energy==284*copy.coalUnit && copy.tierChangeAt==next,"Selecting current tier does not charge or extend cooldown"); h.succeed();
-    }
-    @GameTest(template = "empty") public static void tierFeeCannotEmptyReserve(GameTestHelper h) {
-        var d=new CivicData(); var p=player(h); long now=System.currentTimeMillis(); var c=claim(d,p.getUUID(),BlockPos.ZERO,now); c.energy=96*c.coalUnit;
-        CivicService.tier(d,c,p,ClaimTier.ESTATE,now);
-        h.assertTrue(c.radius==8 && c.energy==96*c.coalUnit && c.tierChangeAt==0,"Fee alone is insufficient: retain fuel to keep protection");
-        c.energy=97*c.coalUnit; CivicService.tier(d,c,p,ClaimTier.ESTATE,now);
-        h.assertTrue(c.radius==64 && c.energy==c.coalUnit && c.coalSlots.stream().mapToInt(ItemStack::getCount).sum()==1,"Successful change removes actual coal from slots exactly"); h.succeed();
-    }
     @GameTest(template="empty") public static void typedQuantitiesSetExactMultiStackBatches(GameTestHelper h) {
         var p=player(h); var d=CivicData.get(p.server); var pos=new BlockPos(220000,64,200000); var level=h.getLevel();
-        level.setBlockAndUpdate(pos,CivicContent.SHOP.get().defaultBlockState()); CivicService.placed(level,pos,p,false); var at=CivicService.address(level,pos); var s=d.shops.get(at); p.setPos(net.minecraft.world.phys.Vec3.atCenterOf(pos));
+        level.setBlockAndUpdate(pos,CivicContent.SHOP.get().defaultBlockState()); CivicService.placedShop(level,pos,p); var at=CivicService.address(level,pos); var s=d.shops.get(at); p.setPos(net.minecraft.world.phys.Vec3.atCenterOf(pos));
         try {
-            s.template=Items.WHEAT.getDefaultInstance(); var menu=new CivicMenu(18,p,at,false);
+            s.template=Items.WHEAT.getDefaultInstance(); var menu=new CivicMenu(18,p,at);
             menu.quantities(65,3,s.revision); h.assertTrue(s.amount==65 && s.price==3,"Text quantities set the exact batch, including multiple stacks");
             menu.quantities(0,9,s.revision); menu.quantities(1,10000,s.revision); menu.quantities(2,4,s.revision-1);
             h.assertTrue(s.amount==65 && s.price==3,"Invalid and stale edits leave both values intact");
@@ -305,7 +325,7 @@ public class CivicGameTests {
 
     @GameTest(template = "empty") public static void whitelistRemovalStopsOpenChestVehicleMenus(GameTestHelper h) {
         var level = h.getLevel(); var d = CivicData.get(level.getServer()); var leader = player(h); var member = player(h);
-        var pos = new BlockPos(200320, 64, 200000); var c = claim(d, leader.getUUID(), pos, System.currentTimeMillis());
+        var pos = new BlockPos(204000, 64, 200000); var c = claim(d, leader.getUUID(), pos, System.currentTimeMillis());
         try {
             var cart = new net.minecraft.world.entity.vehicle.MinecartChest(level, pos.getX() + .5, pos.getY(), pos.getZ() + .5);
             var boat = new net.minecraft.world.entity.vehicle.ChestBoat(net.minecraft.world.entity.EntityType.CHEST_BOAT, level); boat.setPos(pos.getX() + .5, pos.getY(), pos.getZ() + .5);

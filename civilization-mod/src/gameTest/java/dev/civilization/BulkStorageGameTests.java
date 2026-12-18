@@ -42,10 +42,11 @@ public class BulkStorageGameTests {
         l.removeBlock(pos,false);var below=b.getBlockPos().below();l.setBlockAndUpdate(below,Blocks.HOPPER.defaultBlockState());var out=(net.minecraft.world.level.block.entity.HopperBlockEntity)l.getBlockEntity(below);
         net.minecraft.world.level.block.entity.HopperBlockEntity.pushItemsTick(l,below,l.getBlockState(below),out);h.assertTrue(b.amount()==1000&&out.getItem(0).getCount()==1,"Real hopper extracts exactly one");h.succeed();
     }
-    @GameTest(template="industrial") public static void authorityRevocationAndFullInventory(GameTestHelper h){
+    @GameTest(template="industrial",batch="claim-authorityRevocationAndFullInventory") public static void authorityRevocationAndFullInventory(GameTestHelper h){
         var b=build(h,false,Direction.NORTH);b.insertCoal(100,false);var p=h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);p.setPos(b.getBlockPos().getCenter());for(int i=0;i<36;i++)p.getInventory().setItem(i,new ItemStack(Items.DIRT,32));
         b.control(p,1);h.assertTrue(b.amount()==100,"Full inventory retains stock");
-        var d=CivicData.get(h.getLevel().getServer());var c=new CivicData.Claim();c.at=new CivicData.Address("minecraft:overworld",b.getBlockPos().south());c.owner=new CivicData.Owner(java.util.UUID.randomUUID(),false);c.radius=1;c.height=32;c.upkeep=1;c.coalUnit=3600000;c.energy=7200000;c.lastUpdate=System.currentTimeMillis();
+        // The claim's north edge is the bunker, so automation at its north face crosses the boundary.
+        var d=CivicData.get(h.getLevel().getServer());var c=new CivicData.Claim();c.at=new CivicData.Address("minecraft:overworld",b.getBlockPos().south(32));c.owner=new CivicData.Owner(java.util.UUID.randomUUID(),false);c.tier=1;c.energy=2*CivicData.Claim.COAL;c.lastUpdate=System.currentTimeMillis();
         var io=b.items(Direction.NORTH);d.claims.put(c.at,c);d.rebuildIndex();try{h.assertTrue(!b.valid(p)&&!b.control(p,1),"Open menu loses authority immediately");h.assertTrue(io.extractItem(1,32,false).isEmpty(),"Cached automation cannot cross changed claim boundary");}finally{d.claims.remove(c.at);d.rebuildIndex();}h.succeed();
     }
     @GameTest(template="industrial") public static void localPipeRateAndPausedShell(GameTestHelper h){
@@ -54,7 +55,7 @@ public class BulkStorageGameTests {
         int n=PipeRouting.transfer(h.getLevel(),at.north(2),Direction.SOUTH,target,false);h.assertTrue(n==25&&target.getFluidAmount()==25&&b.amount()==975,"Local pipe 25mB budget");h.assertTrue(PipeRouting.transfer(h.getLevel(),at.north(2),Direction.SOUTH,target,false)==0,"Shared pipe budget prevents double transfer");h.succeed();
     }
 
-    @GameTest(template="industrial") public static void handAndShiftClickStoreCoalUntilFullOrShutOut(GameTestHelper h){
+    @GameTest(template="industrial",batch="claim-handAndShiftClickStoreCoalUntilFullOrShutOut") public static void handAndShiftClickStoreCoalUntilFullOrShutOut(GameTestHelper h){
         var b=build(h,false,Direction.NORTH);var l=h.getLevel();var coal=KilnContent.MINERAL_COAL;
         var profile=new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(),"stoker");var p=new net.minecraft.server.level.ServerPlayer(l.getServer(),l,profile,net.minecraft.server.level.ClientInformation.createDefault());
         p.connection=new net.neoforged.neoforge.common.util.FakePlayer(l,profile).connection;p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);p.setPos(b.getBlockPos().getCenter());
@@ -77,7 +78,7 @@ public class BulkStorageGameTests {
         net.minecraft.world.level.block.entity.HopperBlockEntity.pushItemsTick(l,beside,state,hopper);
         h.assertTrue(b.amount()==BulkEntity.COAL_CAPACITY&&hopper.getItem(0).getCount()==5,"A hopper keeps the coal a full bunker cannot take");
         l.removeBlock(beside,false);b.extractCoal(100,false);
-        var d=CivicData.get(l.getServer());var c=new CivicData.Claim();c.at=new CivicData.Address("minecraft:overworld",b.getBlockPos());c.owner=new CivicData.Owner(java.util.UUID.randomUUID(),false);c.radius=1;c.height=32;c.upkeep=1;c.coalUnit=3600000;c.energy=7200000;c.lastUpdate=System.currentTimeMillis();
+        var d=CivicData.get(l.getServer());var c=new CivicData.Claim();c.at=new CivicData.Address("minecraft:overworld",b.getBlockPos());c.owner=new CivicData.Owner(java.util.UUID.randomUUID(),false);c.tier=1;c.energy=2*CivicData.Claim.COAL;c.lastUpdate=System.currentTimeMillis();
         d.claims.put(c.at,c);d.rebuildIndex();
         try{menu.clicked(0,0,quick,p);h.assertTrue(b.amount()==BulkEntity.COAL_CAPACITY-100&&p.getInventory().getItem(9).getCount()==27,"A player shut out by a claim stores nothing through the open screen");}finally{d.claims.remove(c.at);d.rebuildIndex();}
         h.succeed();

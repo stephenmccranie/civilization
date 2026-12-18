@@ -23,9 +23,10 @@ public final class ThermalRules {
     public static final double COAL_WASTE_HEAT = 13000;
     public static final double STOVE_WASTE_HEAT_FACTOR = .05;
     public static final double MAX_SOURCE_HEAT_PER_SECOND = 800;
-    public static final double CAMPFIRE_HEAT = 24;
+    // Light is not heat: a campfire gives its real 20 kW and a torch 2 kW on Coal's scale of 13,000 units per 250 MJ.
+    public static final double CAMPFIRE_HEAT = 1;
     public static final double FIRE_HEAT = 24; // Vanilla flame maintained while its actual block exists.
-    public static final double TORCH_HEAT = 6; // Heat units per loaded second, not machine work credit.
+    public static final double TORCH_HEAT = .1; // Heat units per loaded second, not machine work credit.
     public static final double LAVA_FACE_HEAT = 48; // Maximum per exposed face of a source block per loaded second.
     public static final double RAIN_COOLING_C = 6;
     public static final double RAIN_COOLING_TICKS = 6000; // Five real minutes to approach wet equilibrium.

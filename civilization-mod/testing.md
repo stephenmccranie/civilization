@@ -64,7 +64,7 @@ GameTest templates must contain their whole fixture: the suite places tests in a
 | `lootbags` | A sack, a satchel and a strongbox left by deaths, from the front, from behind and from twelve blocks, the strongbox opened and looted down a tier |
 | `inventory` | Player inventory, equipment, offhand, pickup and recipe book; graded ingots dealt by a real mouse drag in the order crossed, and stone from the Pack swapped into a Hand holding torches |
 | `jei` | JEI categories, catalysts and recipe parity, and the **+** placing a crafting recipe through our own transfer handler (needs JEI in `run/mods`) |
-| `civic` | Land controller and trade counter menus, whitelist and quantity input |
+| `civic` | A Hearth built, lit and raised through its three stages by day, then at night, its owner's menu and whitelist; trade counter menus and quantity input; the survey map; fails if a stage does not build, the hearth does not burn at its tier with its heap at the reserve, or rising does not draw both warm-ups |
 | `kitchen` | Prototype stove, food doneness, rotary menu input and serving |
 | `oven` | Baking Oven placement and animated door |
 | `canisters` | All four canisters in frames, inventory and hand |

@@ -20,9 +20,9 @@ public final class SurveyGameTests {
         h.assertTrue(java.util.Arrays.equals(table.terrain,copy.terrain),"Table terrain survives save/load");
         h.succeed();
     }
-    @GameTest(template="empty") public static void publicMarkersDoNotLoadChunksOrRevealTerrain(GameTestHelper h){
+    @GameTest(template="empty",batch="claim-publicMarkersDoNotLoadChunksOrRevealTerrain") public static void publicMarkersDoNotLoadChunksOrRevealTerrain(GameTestHelper h){
         var p=new FakePlayer(h.getLevel(),new GameProfile(UUID.randomUUID(),"map-test"));var d=CivicData.get(p.server);var at=new CivicData.Address("minecraft:overworld",new BlockPos(4000000,80,4000000));
-        var c=new CivicData.Claim();c.at=at;c.owner=new CivicData.Owner(p.getUUID(),false);c.coalUnit=3600000;c.energy=3600000;c.lastUpdate=System.currentTimeMillis();d.claims.put(at,c);d.rebuildIndex();
+        var c=new CivicData.Claim();c.at=at;c.owner=new CivicData.Owner(p.getUUID(),false);c.tier=1;c.energy=CivicData.Claim.COAL;c.lastUpdate=System.currentTimeMillis();d.claims.put(at,c);d.rebuildIndex();
         var shop=new CivicData.Shop();shop.at=at;shop.owner=c.owner;shop.template=Items.WHEAT.getDefaultInstance();shop.amount=65;shop.price=3;shop.inventory.set(0,KilnContent.MINERAL_COAL.toStack(9));d.shops.put(at,shop);
         try{
             h.assertTrue(h.getLevel().getChunkSource().getChunkNow(250000,250000)==null,"Fixture region starts unloaded");

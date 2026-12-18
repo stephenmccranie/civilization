@@ -126,12 +126,13 @@ public final class TreeFellingGameTests {
         h.assertTrue(logs(h, Blocks.OAK_LOG) == 5 && dropped(h, Items.OAK_LOG) == 1, "Persistent leaves leave the rest standing"); h.succeed();
     }
 
-    @GameTest(template = CUBE) public static void claimedLogsStayWithTheirOwner(GameTestHelper h) {
+    @GameTest(template = CUBE, batch = "claim-claimedLogsStayWithTheirOwner") public static void claimedLogsStayWithTheirOwner(GameTestHelper h) {
         oak(h, 5, NATURAL);
         for (int x = 6; x <= 8; x++) h.setBlock(new BlockPos(x, 5, 5), Blocks.OAK_LOG.defaultBlockState());
-        var d = CivicData.get(h.getLevel().getServer()); long now = System.currentTimeMillis(); var c = new CivicData.Claim();
-        c.at = new CivicData.Address("minecraft:overworld", h.absolutePos(new BlockPos(9, 5, 6))); c.owner = new CivicData.Owner(UUID.randomUUID(), false);
-        c.radius = 1; c.height = 32; c.upkeep = 1; c.coalUnit = 3600000; c.energy = c.coalUnit * 200; c.lastUpdate = now; c.eligibleAt = now;
+        // The claim's west edge is x 8, so only the branch's last log lies inside it.
+        var d = CivicData.get(h.getLevel().getServer()); var c = new CivicData.Claim();
+        c.at = new CivicData.Address("minecraft:overworld", h.absolutePos(new BlockPos(40, 5, 6))); c.owner = new CivicData.Owner(UUID.randomUUID(), false);
+        c.tier = 1; c.energy = 200 * CivicData.Claim.COAL; c.lastUpdate = System.currentTimeMillis();
         d.claims.put(c.at, c); d.rebuildIndex();
         try {
             cut(h, player(h, GameType.SURVIVAL, new ItemStack(Items.IRON_AXE)), 5, 2, 5);

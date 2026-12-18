@@ -17,7 +17,7 @@ This folder holds the working mod. [Game rules](../design_direction.md) describe
 - [Geography and weather](geography.md): farmland and woodland, river fish, tree felling, regional weather, crops and frontier uranium.
 - [Physical materials and cargo](physics.md): materials, inspectors, wheelbarrow, pallets, block carrying and the side column, the backpack, nearby stores and shared crafting and enchanting tables.
 - [Vehicles](vehicle-physics.md): boats, the airship prototype and fast-flight integrations.
-- [Ownership and trade](ownership-trade.md): land claims, takeovers, whitelists, Trade Counters and the Survey Table.
+- [Ownership and trade](ownership-trade.md): the Hearth and its claims, takeovers, whitelists, Trade Counters and the Survey Table.
 - [Gladiator Pit](gladiator-pit.md): the arena, knockout fights and wagers.
 - [Firearms](firearms.md): the Colt Paterson.
 - [Development checks](testing.md): which checks a change needs.

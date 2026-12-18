@@ -123,7 +123,7 @@ Chat is sized from the window rather than the GUI scale: its text size and width
 
 ### Welcome message
 
-On every join the server sends an 18-line framed getting-started card in chat: offhand block carrying, calories, retired furnaces; six numbered steps from the Stone Saw through building and lighting the [Kiln](machines.md#kiln) to the Foundry; then food, foraging, where iron tools come from, Land Controller claims and JEI's **R**/**U** lookups; and an invitation to give feedback in ordinary chat. It fits the pack's closed chat (20 lines) without wrapping at the pack's chat size and width. It is plain server chat, so any client shows it; the text lives in `Welcome.java`.
+On every join the server sends an 18-line framed getting-started card in chat: offhand block carrying, calories, retired furnaces; six numbered steps from the Stone Saw through building and lighting the [Kiln](machines.md#kiln) to the Foundry; then food, foraging, where iron tools come from, Hearth claims and JEI's **R**/**U** lookups; and an invitation to give feedback in ordinary chat. It fits the pack's closed chat (20 lines) without wrapping at the pack's chat size and width. It is plain server chat, so any client shows it; the text lives in `Welcome.java`.
 
 ### Player-list ping
 

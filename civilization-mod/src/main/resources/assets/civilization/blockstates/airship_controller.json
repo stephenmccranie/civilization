@@ -1,19 +1,19 @@
 {
   "variants": {
     "facing=north": {
-      "model": "civilization:block/land_controller",
+      "model": "civilization:block/airship_controller",
       "y": 0
     },
     "facing=east": {
-      "model": "civilization:block/land_controller",
+      "model": "civilization:block/airship_controller",
       "y": 90
     },
     "facing=south": {
-      "model": "civilization:block/land_controller",
+      "model": "civilization:block/airship_controller",
       "y": 180
     },
     "facing=west": {
-      "model": "civilization:block/land_controller",
+      "model": "civilization:block/airship_controller",
       "y": 270
     }
   }

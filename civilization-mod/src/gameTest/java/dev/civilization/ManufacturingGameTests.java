@@ -103,9 +103,9 @@ public final class ManufacturingGameTests {
             h.assertTrue(manager.byKey(net.minecraft.resources.ResourceLocation.parse(id)).isPresent(),"Bootstrap available: "+id);
         var ids=new HashSet<String>();for(var job:WorkshopJobs.jobs(3))h.assertTrue(ids.add(job.id()),"Unique persisted output identity: "+job.id());h.succeed();
     }
-    @GameTest(template="industrial") public static void benchRevocationAndCompetingWorkersCannotFinish(GameTestHelper h){
+    @GameTest(template="industrial",batch="claim-benchRevocationAndCompetingWorkersCannotFinish") public static void benchRevocationAndCompetingWorkersCannotFinish(GameTestHelper h){
         var w=WorkshopGameTests.build(h,3,Direction.NORTH);supply(w,job(3,ManufacturingContent.HANDLE.get()));var p=operator(w);var other=operator(w);
-        var data=CivicData.get(h.getLevel().getServer());var c=new CivicData.Claim();c.at=new CivicData.Address(h.getLevel().dimension().location().toString(),w.getBlockPos());c.owner=new CivicData.Owner(UUID.randomUUID(),false);c.radius=2;c.height=32;c.upkeep=1;c.coalUnit=3600000;c.energy=360000000;c.lastUpdate=System.currentTimeMillis();c.whitelist.put(p.getUUID(),"assembler");data.claims.put(c.at,c);data.rebuildIndex();
+        var data=CivicData.get(h.getLevel().getServer());var c=new CivicData.Claim();c.at=new CivicData.Address(h.getLevel().dimension().location().toString(),w.getBlockPos());c.owner=new CivicData.Owner(UUID.randomUUID(),false);c.tier=1;c.energy=100*CivicData.Claim.COAL;c.lastUpdate=System.currentTimeMillis();c.whitelist.put(p.getUUID(),"assembler");data.claims.put(c.at,c);data.rebuildIndex();
         try{
             c.whitelist.put(other.getUUID(),"second assembler");
             h.assertTrue(w.beginWork(p)&&!w.beginWork(other),"Only the admitted present worker can start");w.process();int work=w.progress;

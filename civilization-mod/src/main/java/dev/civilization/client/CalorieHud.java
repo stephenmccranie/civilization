@@ -25,7 +25,7 @@ public final class CalorieHud {
         event.register(dev.civilization.KilnContent.FOUNDRY_MENU.get(), KilnScreen::new);
         event.register(dev.civilization.CookingContent.MENU.get(), KilnScreen::new);
         event.register(dev.civilization.PrototypeStoveContent.MENU.get(), PrototypeStoveScreen::new);
-        event.register(dev.civilization.CivicContent.LAND_MENU.get(), LandScreen::new);
+        event.register(dev.civilization.CivicContent.HEARTH_MENU.get(), HearthScreen::new);
         event.register(dev.civilization.CivicContent.SHOP_MENU.get(), TradeScreen::new);
         event.register(dev.civilization.CivicContent.SURVEY_MENU.get(), SurveyScreen::new);
     }

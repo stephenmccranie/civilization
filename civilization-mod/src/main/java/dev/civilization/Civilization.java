@@ -19,7 +19,6 @@ public final class Civilization {
         version = container.getModInfo().getVersion().toString();
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, CalorieConfig.SPEC);
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, GeographyConfig.SPEC, "civilization-geography.toml");
-        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, CivicConfig.SPEC, "civilization-civic.toml");
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, PreviewConfig.SPEC);
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, TemperatureWashConfig.SPEC, "civilization-temperature-wash.toml");
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER,WeatherConfig.SPEC,"civilization-weather.toml");
@@ -34,7 +33,7 @@ public final class Civilization {
         OilRetrofitChunk.register(modBus);
         Accessories.register(modBus);
         modBus.addListener(CaloriePayload::register);
-        modBus.addListener(LandPayload::register);
+        modBus.addListener(HearthPayload::register);
         modBus.addListener(TradePayload::register);
         modBus.addListener(SurveyPayload::register);
         modBus.addListener(UraniumRadiationPayload::register);

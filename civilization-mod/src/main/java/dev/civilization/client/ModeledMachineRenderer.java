@@ -31,18 +31,19 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * Draws the moving parts of any machine built as a native model, the bones its work animation moves, while the still
- * rest is drawn with the terrain by {@link MachineBlockModel}; and draws the whole guide of missing sections. Bones carry
+ * rest is drawn with the terrain by {@link MachineBlockModel}; and draws the guide of the missing sections. Bones carry
  * the meaning in their names: `section_<n>_…` belongs to section n, `controller` is the controller, `lit_…` and `cold_…`
- * follow its lit state: a fire, which glows, or a Tannery's steeping batch. The renderer drives two kinds of bone itself:
- * `float_<n>` is the n-th piece afloat on the model's `…water`, shown while the machine has that many afloat, and
- * `sway_…` hangs in the wind. Each bone below either bends about its own pivot's x axis, a little behind the one above
- * it, so a hide undulates on the ripples or flutters on its rail.
+ * follow its lit state: a fire, which glows, or a Tannery's steeping batch. The renderer drives three kinds of bone
+ * itself: `float_<n>` is the n-th piece afloat on the model's `…water`, shown while the machine has that many afloat,
+ * `fill_<n>_…` is the n-th level of a store, shown while the machine is filled past it, and `sway_…` hangs in the wind.
+ * Each bone below a floating or swaying one bends about its own pivot's x axis, a little behind the one above it, so a
+ * hide undulates on the ripples or flutters on its rail.
  */
 @EventBusSubscriber(modid="civilization",value=Dist.CLIENT,bus=EventBusSubscriber.Bus.MOD)
 public final class ModeledMachineRenderer implements BlockEntityRenderer<BlockEntity> {
     /** A bone's section, whether it is the controller or a fire bone, the floating piece it is, and whether it moves or
      *  holds moving bones. */
-    private record Visibility(GeoBone bone,int section,boolean controller,int fire,int piece,boolean moves,boolean holdsMoving) {}
+    private record Visibility(GeoBone bone,int section,boolean controller,int fire,int piece,int level,boolean moves,boolean holdsMoving) {}
     /** How the renderer drives a bone: the floating piece it belongs to or whether it sways, how many bones down from
      *  that chain's root it hangs, and its pivot's place along the model's z, in blocks, which sets its ripple's phase. */
     private record Motion(int piece,boolean sway,int link,float along) {}
@@ -68,7 +69,7 @@ public final class ModeledMachineRenderer implements BlockEntityRenderer<BlockEn
             if(pool!=null)look.drift.step(pool,pieces,Math.min(look.afloat,pieces.size()),look.time,look.getBlockPos().asLong());
             wind(look);
             for(var v:bones){
-                boolean hidden=v.section()>=0?(look.sections&(1<<v.section()))==0:v.controller()?look.hideController:v.fire()!=0&&(v.fire()>0)!=look.lit||v.piece()>=look.drift.count();
+                boolean hidden=v.section()>=0?(look.sections&(1<<v.section()))==0:v.controller()?look.hideController:v.fire()!=0&&(v.fire()>0)!=look.lit||v.piece()>=look.drift.count()||v.level()>=look.fill;
                 // In the world only moving bones are drawn here; a still bone holding moving ones hides just its own cubes.
                 v.bone().setHidden(hidden||!look.guide&&!v.moves());
                 if(!hidden&&!look.guide&&v.holdsMoving())v.bone().setChildrenHidden(false);
@@ -127,7 +128,8 @@ public final class ModeledMachineRenderer implements BlockEntityRenderer<BlockEn
             int at=bones.size();bones.add(null);boolean below=false;
             for(var child:bone.getChildBones())below|=index(child,moving,motion);
             boolean moves=moving.contains(name);
-            bones.set(at,new Visibility(bone,section,name.equals("controller"),name.startsWith("lit_")?1:name.startsWith("cold_")?-1:0,piece,moves,below));
+            int level=name.startsWith("fill_")?Integer.parseInt(name.substring(5,name.indexOf('_',5))):-1;
+            bones.set(at,new Visibility(bone,section,name.equals("controller"),name.startsWith("lit_")?1:name.startsWith("cold_")?-1:0,piece,level,moves,below));
             return moves||below;
         }
     }
@@ -157,7 +159,7 @@ public final class ModeledMachineRenderer implements BlockEntityRenderer<BlockEn
     private Look guide;
 
     public ModeledMachineRenderer(BlockEntityRendererProvider.Context context) {}
-    @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers e){e.registerBlockEntityRenderer(IndustrialContent.ENTITY.get(),ModeledMachineRenderer::new);e.registerBlockEntityRenderer(KilnContent.ENTITY.get(),ModeledMachineRenderer::new);e.registerBlockEntityRenderer(KilnContent.FOUNDRY_ENTITY.get(),ModeledMachineRenderer::new);e.registerBlockEntityRenderer(KilnContent.RETORT_ENTITY.get(),ModeledMachineRenderer::new);e.registerBlockEntityRenderer(WorkshopContent.ENTITY.get(),ModeledMachineRenderer::new);e.registerBlockEntityRenderer(OilEngineContent.ENTITY.get(),ModeledMachineRenderer::new);}
+    @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers e){e.registerBlockEntityRenderer(IndustrialContent.ENTITY.get(),ModeledMachineRenderer::new);e.registerBlockEntityRenderer(KilnContent.ENTITY.get(),ModeledMachineRenderer::new);e.registerBlockEntityRenderer(KilnContent.FOUNDRY_ENTITY.get(),ModeledMachineRenderer::new);e.registerBlockEntityRenderer(KilnContent.RETORT_ENTITY.get(),ModeledMachineRenderer::new);e.registerBlockEntityRenderer(WorkshopContent.ENTITY.get(),ModeledMachineRenderer::new);e.registerBlockEntityRenderer(OilEngineContent.ENTITY.get(),ModeledMachineRenderer::new);e.registerBlockEntityRenderer(CivicContent.HEARTH_ENTITY.get(),ModeledMachineRenderer::new);}
     @Override public AABB getRenderBoundingBox(BlockEntity entity){var c=ModeledMachine.of(entity);return c==null?new AABB(entity.getBlockPos()):c.model().area(entity.getBlockPos());}
     // A tall model spans sections beyond its controller's; it must not vanish when that section leaves view.
     @Override public boolean shouldRenderOffScreen(BlockEntity entity){return ModeledMachine.of(entity)!=null;}
@@ -172,14 +174,14 @@ public final class ModeledMachineRenderer implements BlockEntityRenderer<BlockEn
         var c=ModeledMachine.of(entity);if(c==null||entity.getLevel()==null)return;
         var look=looks.computeIfAbsent(entity,e->new Look(e.getType(),e.getBlockPos(),e.getBlockState(),c.model()));
         look.setLevel(entity.getLevel());look.setBlockState(entity.getBlockState());
-        look.sections=c.build().sections;look.hideController=false;look.running=c.working();look.lit=c.lit();look.guide=false;look.afloat=c.afloat();
+        look.sections=c.build().sections;look.hideController=false;look.running=c.working();look.lit=c.lit();look.guide=false;look.afloat=c.afloat();look.fill=c.fill();
         renderer(c.model()).render(look,partial,pose,buffers,light,overlay);
     }
-    /** The sections of `model` not in `built`, for a controller at `at`; a controller not yet placed is drawn too. */
+    /** The open stage's sections of `model` not in `built`, for a controller at `at`; a controller not yet placed is drawn too. */
     public void renderGuide(Level level,BlockPos at,BlockState controller,MachineModel model,int built,boolean placed,float partial,PoseStack pose,MultiBufferSource buffers){
         if(guide==null||guide.model!=model||!guide.getBlockPos().equals(at))
             guide=new Look(((EntityBlock)controller.getBlock()).newBlockEntity(at,controller).getType(),at,controller,model);
-        guide.setLevel(level);guide.setBlockState(controller);guide.sections=model.all^built;guide.hideController=placed;guide.running=false;guide.lit=false;guide.guide=true;guide.afloat=0;
+        guide.setLevel(level);guide.setBlockState(controller);guide.sections=model.open(built)&~built;guide.hideController=placed;guide.running=false;guide.lit=false;guide.guide=true;guide.afloat=0;guide.fill=0;
         renderer(model).render(guide,partial,pose,buffers,LightTexture.FULL_BRIGHT,net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
     }
 
@@ -196,7 +198,7 @@ public final class ModeledMachineRenderer implements BlockEntityRenderer<BlockEn
     private static final class Look extends BlockEntity implements GeoBlockEntity {
         private final AnimatableInstanceCache cache=GeckoLibUtil.createInstanceCache(this);
         private final MachineModel model;
-        private boolean running,lit,hideController,guide;private int sections,afloat;
+        private boolean running,lit,hideController,guide;private int sections,afloat,fill;
         private final Drift drift=new Drift();private double time;private float lean,flutter;
         private final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap lights=new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();private long lightTick=Long.MIN_VALUE;
         Look(net.minecraft.world.level.block.entity.BlockEntityType<?> type,BlockPos pos,BlockState state,MachineModel model){super(type,pos,state);this.model=model;}

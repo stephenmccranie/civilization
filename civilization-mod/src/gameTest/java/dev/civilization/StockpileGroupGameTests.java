@@ -142,9 +142,10 @@ public final class StockpileGroupGameTests {
         var rb=pallet(h,4,1,3);rb.loadWithComponents(tb,registry);var ra=pallet(h,3,1,3);ra.loadWithComponents(ta,registry);
         h.assertTrue(ra.cargo().count(0)==150&&rb.cargo().count(0)==150,"Restoring native tags in reverse order rebuilds one shared menu");h.succeed();
     }
-    @GameTest(template="industrial") public static void everyConnectedClaimIsCheckedBeforeUsingAnOpenMenu(GameTestHelper h){
+    @GameTest(template="industrial",batch="claim-everyConnectedClaimIsCheckedBeforeUsingAnOpenMenu") public static void everyConnectedClaimIsCheckedBeforeUsingAnOpenMenu(GameTestHelper h){
         floor(h);var a=pallet(h,3,1,3);var b=pallet(h,4,1,3);a.cargo().insert(STONE,10);var p=player(h);var menu=new CargoMenu(1,p.getInventory(),a);
-        var data=CivicData.get(h.getLevel().getServer());var claim=new CivicData.Claim();claim.at=new CivicData.Address(h.getLevel().dimension().location().toString(),b.getBlockPos().east());claim.owner=new CivicData.Owner(UUID.randomUUID(),false);claim.radius=1;claim.height=32;claim.upkeep=1;claim.coalUnit=3600000;claim.energy=claim.coalUnit*200;claim.lastUpdate=System.currentTimeMillis();data.claims.put(claim.at,claim);data.rebuildIndex();
+        // The claim's west edge is b, so a and the player beside it stay outside.
+        var data=CivicData.get(h.getLevel().getServer());var claim=new CivicData.Claim();claim.at=new CivicData.Address(h.getLevel().dimension().location().toString(),b.getBlockPos().east(32));claim.owner=new CivicData.Owner(UUID.randomUUID(),false);claim.tier=1;claim.energy=200*CivicData.Claim.COAL;claim.lastUpdate=System.currentTimeMillis();data.claims.put(claim.at,claim);data.rebuildIndex();
         try{
             h.assertTrue(CivicAccess.allowed(h.getLevel(),a.getBlockPos(),p)&&!CivicAccess.allowed(h.getLevel(),b.getBlockPos(),p),"The entry pallet is accessible while a connected member is denied");
             h.assertTrue(!menu.stillValid(p),"Connected protected cargo cannot be reached through an unclaimed neighbor");menu.clicked(0,0,ClickType.QUICK_MOVE,p);

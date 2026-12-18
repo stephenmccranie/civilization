@@ -87,7 +87,7 @@ public final class BackpackGameTests {
         h.succeed();
     }
 
-    @GameTest(template="industrial") public static void supplyStopsOutOfReachUnboundAndWithoutAccess(GameTestHelper h){
+    @GameTest(template="industrial",batch="claim-supplyStopsOutOfReachUnboundAndWithoutAccess") public static void supplyStopsOutOfReachUnboundAndWithoutAccess(GameTestHelper h){
         var store=pallet(h);store.cargo().insert(new ItemStack(Items.STONE),64);
         var p=player(h);wear(p);bind(h,p,store);var stone=new ItemStack(Items.STONE);
         p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.STONE,3));
@@ -98,7 +98,7 @@ public final class BackpackGameTests {
         bind(h,p,store);Backpack.refill(p,stone);
         h.assertTrue(p.getOffhandItem().getCount()==BlockCarry.LIMIT&&stored(store.cargo(),Items.STONE)==59,"Bound again within reach, the hand refills");
         var data=CivicData.get(h.getLevel().getServer());var claim=new CivicData.Claim();
-        claim.at=new CivicData.Address(h.getLevel().dimension().location().toString(),store.getBlockPos());claim.owner=new CivicData.Owner(UUID.randomUUID(),false);claim.radius=8;claim.height=32;claim.upkeep=1;claim.coalUnit=3600000;claim.energy=claim.coalUnit*200;claim.lastUpdate=System.currentTimeMillis();data.claims.put(claim.at,claim);data.rebuildIndex();
+        claim.at=new CivicData.Address(h.getLevel().dimension().location().toString(),store.getBlockPos());claim.owner=new CivicData.Owner(UUID.randomUUID(),false);claim.tier=1;claim.energy=200*CivicData.Claim.COAL;claim.lastUpdate=System.currentTimeMillis();data.claims.put(claim.at,claim);data.rebuildIndex();
         try{p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.STONE,3));Backpack.refill(p,stone);h.assertTrue(p.getOffhandItem().getCount()==3&&stored(store.cargo(),Items.STONE)==59,"Access is checked at the pull: another owner's claim refuses it");}
         finally{data.claims.remove(claim.at);data.rebuildIndex();}
         h.succeed();
