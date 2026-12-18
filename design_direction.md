@@ -334,11 +334,10 @@ Sable is the vehicle physics backend. Controls stay simple and stable, without l
 - No formal groups. Each claim has one owner and an owner-managed username whitelist with full access.
 - The **land controller**, crafted from coal and other resources, holds real coal like a chest. Tiers of 64×64, 128×128 and 256×256 blocks (64 tall) cost 1, 4 and 16 coal per real hour. Changing tier costs 24 hours of the new upkeep and starts a 24-hour cooldown, and is refused if it would empty the reserve.
 - **At zero energy a claim instantly becomes unclaimed.** Structures and goods remain.
-- **Takeover.** Land changes hands only after a won [siege](#conflict). While the claim's stores stand open, the staker who took the land controller may buy the claim by depositing five times the stake that siege required, a price fixed when the siege was declared. The owner then has **48 hours** to move, with withdrawals and resizing locked and upkeep continuing. At the deadline ownership and payment transfer together, and the buyer receives the remaining energy. The seller may remove buildings, machines and goods — land is bought, not structures — but controller energy stays locked. If power runs out mid-takeover, protection ends, the takeover is cancelled and the buyer is fully refunded; the seller gets nothing.
+- **Takeover.** Land changes hands only after a won [siege](#conflict), and one win is enough. While the claim's stores stand open, the staker who took the land controller may buy the claim by depositing five times the stake that siege required, a price fixed when the siege was declared. The owner then has **48 hours** to move, with withdrawals and resizing locked and upkeep continuing. At the deadline ownership and payment transfer together, and the buyer receives the remaining energy. The seller may remove buildings, machines and goods — land is bought, not structures — but controller energy stays locked. If power runs out mid-takeover, protection ends, the takeover is cancelled and the buyer is fully refunded; the seller gets nothing.
 
 **Open**
 - Claim costs and capacity. The takeover's price of five times the stake is a first value.
-- Whether one won siege is enough to open a takeover, as written, or land needs more than a single win.
 - Vehicle access; the automation and protection audit; public-server abuse policy.
 
 ## Information and interface
