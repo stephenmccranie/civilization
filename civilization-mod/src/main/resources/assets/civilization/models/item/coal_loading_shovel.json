@@ -446,14 +446,6 @@
     }
   ],
   "parent": "minecraft:block/block",
-  "overrides": [
-    {
-      "predicate": {
-        "civilization:loaded": 1
-      },
-      "model": "civilization:item/coal_loading_shovel_loaded"
-    }
-  ],
   "display": {
     "firstperson_righthand": {
       "rotation": [

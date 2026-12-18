@@ -19,8 +19,6 @@ import net.minecraft.world.level.block.state.BlockState;
  * the coal heap shows the reserve in five levels, and the burn warms the masonry at the Coal it spends.
  */
 public final class HearthBlockEntity extends BlockEntity implements ModeledController {
-    /** Levels of the coal heap, `fill_0` to `fill_4` in each bay. */
-    public static final int LEVELS = 5;
     /** Height of the chimney's top above the controller at each tier, and the chance per tick that it puffs. The flue
      *  stands 0.625 blocks behind the controller's centre at every stage. */
     private static final double[] TOP = {0, 3.95, 6.6, 9.2}, PUFF = {0, .2, .45, .9};
@@ -54,7 +52,7 @@ public final class HearthBlockEntity extends BlockEntity implements ModeledContr
         var c = CivicService.claim(d, CivicService.address(level, worldPosition));
         waiting = CivicService.follow(d, c, model().stage(build.sections), System.currentTimeMillis());
         boolean lit = c.tier > 0 && c.energy > 0;
-        int heap = (int)Math.min(LEVELS, (c.energy * LEVELS + CivicService.MAX_RESERVE * CivicData.Claim.COAL - 1) / (CivicService.MAX_RESERVE * CivicData.Claim.COAL));
+        int heap = (int)Math.min(CoalHeap.LEVELS, (c.energy * CoalHeap.LEVELS + CivicService.MAX_RESERVE * CivicData.Claim.COAL - 1) / (CivicService.MAX_RESERVE * CivicData.Claim.COAL));
         if (lit != working()) level.setBlock(worldPosition, getBlockState().setValue(HearthBlock.LIT, lit), 3);
         if (c.tier != tier || heap != fill) {
             tier = c.tier; fill = heap; setChanged();
@@ -82,8 +80,8 @@ public final class HearthBlockEntity extends BlockEntity implements ModeledContr
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider lookup) { super.saveAdditional(tag, lookup); build.save(tag, lookup); }
     @Override protected void loadAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
         super.loadAdditional(tag, lookup);
-        int before = build.sections; build.load(tag, lookup, model());
-        tier = Math.clamp(tag.getInt("tier"), 0, CivicData.Claim.UPKEEP.length - 1); fill = Math.clamp(tag.getInt("fill"), 0, LEVELS);
-        if (level != null && level.isClientSide && build.sections != before) ModeledMachine.redraw(this);
+        int before = build.sections, heap = fill; build.load(tag, lookup, model());
+        tier = Math.clamp(tag.getInt("tier"), 0, CivicData.Claim.UPKEEP.length - 1); fill = Math.clamp(tag.getInt("fill"), 0, CoalHeap.LEVELS);
+        if (level != null && level.isClientSide && (build.sections != before || fill != heap)) ModeledMachine.redraw(this);
     }
 }

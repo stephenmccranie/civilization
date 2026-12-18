@@ -50,19 +50,27 @@ final class CivicVisualCheck {
             // Each feed tops the bays up with whole Coal, so the last leaves them within a Coal of full.
             if (c.coal() < CivicService.MAX_RESERVE - 1 || !d.owns(c.owner, p.getUUID())) throw new IllegalStateException("Feeding did not fill and light the hearth for its feeder: " + c.coal());
         });
-        if (ticks == 140) { server.execute(() -> tier(server, 1, 5)); shot(mc, "hearth-1"); }
+        if (ticks == 140) { server.execute(() -> tier(server, 1, 8)); shot(mc, "hearth-1"); }
         if (ticks == 145) server.execute(() -> { build(server, 2); view(server, 11); });
-        if (ticks == 175) { server.execute(() -> tier(server, 2, 5)); shot(mc, "hearth-2"); }
+        if (ticks == 175) { server.execute(() -> tier(server, 2, 8)); shot(mc, "hearth-2"); }
         if (ticks == 180) server.execute(() -> { build(server, 3); view(server, 14); });
         if (ticks == 210) {
             server.execute(() -> {
-                tier(server, 3, 3);
+                tier(server, 3, 4);
                 var c = CivicData.get(server).claims.get(CivicService.address(server.overworld(), HEARTH));
                 if (c.coal() < CivicService.MAX_RESERVE - 1 - 96 - 384 || c.coal() >= CivicService.MAX_RESERVE - 96 - 384) throw new IllegalStateException("Rising did not draw both warm-ups: " + c.coal());
             });
             shot(mc, "hearth-3");
         }
-        if (ticks == 215) server.execute(() -> { server.overworld().setDayTime(18000); view(server, 14); });
+        // The coal in the bays and bunker, from in front of the apron.
+        if (ticks == 212) { mc.options.hideGui = true; server.execute(() -> {
+            var p = server.getPlayerList().getPlayers().getFirst(); var stand = HEARTH.offset(0, 2, -5);
+            server.overworld().setBlockAndUpdate(stand, net.minecraft.world.level.block.Blocks.BARRIER.defaultBlockState());
+            p.getInventory().offhand.set(0, net.minecraft.world.item.ItemStack.EMPTY);
+            p.teleportTo(server.overworld(), stand.getX() + .5, stand.getY() + 1, stand.getZ() + .5, java.util.Set.of(), 0, 38);
+        }); }
+        if (ticks == 225) shot(mc, "hearth-bays");
+        if (ticks == 226) { mc.options.hideGui = false; server.execute(() -> { server.overworld().removeBlock(HEARTH.offset(0, 2, -5), false); server.overworld().setDayTime(18000); view(server, 14); }); }
         if (ticks == 245) shot(mc, "hearth-night");
         if (ticks == 250) server.execute(() -> {
             var p = server.getPlayerList().getPlayers().getFirst(); server.overworld().setDayTime(6000);

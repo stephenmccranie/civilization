@@ -38,7 +38,8 @@ import net.neoforged.neoforge.common.util.TriState;
  * model. Each cell gives the still geometry of its own built sections from {@link MachineMesh}, and the controller its
  * door and its lit or cold bones by its lit state, so the chunk mesher builds a machine once, as it builds the
  * blocks around it, instead of every frame. Which sections are built is read from the controller as the chunk is meshed;
- * the controller redraws its cells when that changes. Quads are cut out, so a hide's ragged outline shows against
+ * the controller redraws its cells when that changes, or when its coal stores fill or empty a level, whose coal the
+ * cells lay as {@link CoalHeap}s. Quads are cut out, so a hide's ragged outline shows against
  * what lies behind it. A machine's water is drawn by its water cell while the controller is lit, translucent in
  * vanilla's animated still-water texture, one tile to a block as on a pool, in its biome's water colour.
  */
@@ -46,12 +47,13 @@ import net.neoforged.neoforge.common.util.TriState;
 final class MachineBlockModel extends BakedModelWrapper<BakedModel> {
     private static final ModelProperty<Integer> SECTIONS = new ModelProperty<>();
     private static final ModelProperty<Boolean> LIT = new ModelProperty<>();
+    private static final ModelProperty<Integer> FILL = new ModelProperty<>();
     private static final ChunkRenderTypeSet CUT_OUT = ChunkRenderTypeSet.of(RenderType.cutoutMipped()), WITH_WATER = ChunkRenderTypeSet.of(RenderType.cutoutMipped(), RenderType.translucent());
     private final MachineMesh mesh;
     private final TextureAtlasSprite sprite, water;
     private final Map<Long, List<BakedQuad>> baked = new ConcurrentHashMap<>();
-    /** A cell's quads for its facing and built sections; the controller's cell is -1, its `built` its lit state. */
-    private record CellKey(Direction front, int cell, int built) {}
+    /** A cell's quads for its facing, built sections and coal level; the controller's cell is -1, its `built` its lit state. */
+    private record CellKey(Direction front, int cell, int built, int fill) {}
     private final Map<CellKey, List<BakedQuad>> cells = new ConcurrentHashMap<>();
 
     private MachineBlockModel(BakedModel original, MachineMesh mesh, TextureAtlasSprite sprite, TextureAtlasSprite water) {
@@ -90,7 +92,8 @@ final class MachineBlockModel extends BakedModelWrapper<BakedModel> {
         var c = ModeledMachine.DRAWN.get(at);
         int sections = c != null && c.model() == mesh.model && c.front() == state.getValue(CivicBlock.FACING) ? c.sections() : 0;
         var controller = level.getBlockState(at);
-        return data.derive().with(SECTIONS, sections).with(LIT, sections != 0 && controller.hasProperty(BlockStateProperties.LIT) && controller.getValue(BlockStateProperties.LIT)).build();
+        return data.derive().with(SECTIONS, sections).with(FILL, sections != 0 ? c.fill() : 0)
+                .with(LIT, sections != 0 && controller.hasProperty(BlockStateProperties.LIT) && controller.getValue(BlockStateProperties.LIT)).build();
     }
 
     @Override public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand) { return getQuads(state, side, rand, ModelData.EMPTY, null); }
@@ -102,7 +105,7 @@ final class MachineBlockModel extends BakedModelWrapper<BakedModel> {
         var front = state.getValue(CivicBlock.FACING);
         if (!(state.getBlock() instanceof MachinePartBlock)) {
             boolean lit = state.hasProperty(BlockStateProperties.LIT) && state.getValue(BlockStateProperties.LIT);
-            return cells.computeIfAbsent(new CellKey(front, MachineMesh.CONTROLLER_CELL, lit ? 1 : 0), k -> {
+            return cells.computeIfAbsent(new CellKey(front, MachineMesh.CONTROLLER_CELL, lit ? 1 : 0, 0), k -> {
                 var all = new ArrayList<>(group(front, MachineMesh.CONTROLLER_CELL, MachineMesh.CONTROLLER));
                 all.addAll(group(front, MachineMesh.CONTROLLER_CELL, lit ? MachineMesh.LIT : MachineMesh.COLD));
                 return List.copyOf(all);
@@ -111,9 +114,14 @@ final class MachineBlockModel extends BakedModelWrapper<BakedModel> {
         int cell = state.getValue(mesh.model.cell);
         var sections = data.get(SECTIONS);
         int built = (sections == null ? 0 : sections) & mesh.model.cells.get(cell).sectionMask();
-        return cells.computeIfAbsent(new CellKey(front, cell, built), k -> {
+        var level = data.get(FILL); int fill = level == null ? 0 : level;
+        return cells.computeIfAbsent(new CellKey(front, cell, built, fill), k -> {
             var all = new ArrayList<BakedQuad>();
-            for (int part = 0; part < mesh.model.sections.size(); part++) if ((built & (1 << part)) != 0) all.addAll(group(front, cell, part));
+            var coal = fill == 0 ? Map.<Long, List<CoalHeap.Face>>of() : mesh.coal(front, fill);
+            for (int part = 0; part < mesh.model.sections.size(); part++) if ((built & (1 << part)) != 0) {
+                all.addAll(group(front, cell, part));
+                for (var face : coal.getOrDefault(MachineMesh.key(front, cell, part), List.of())) all.add(CoalHeapModel.bake(face));
+            }
             return List.copyOf(all);
         });
     }

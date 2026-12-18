@@ -2,6 +2,7 @@ package dev.civilization.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import dev.civilization.CoalHeap;
 import dev.civilization.MachineModel;
 import dev.civilization.ModeledMachine;
 import java.util.*;
@@ -25,7 +26,9 @@ import software.bernie.geckolib.util.RenderUtil;
  * coordinates in the model's own texture. A cube is drawn from the cell nearest its centre among those its section
  * fills, the controller's from the controller's, so it takes that cell's light. A bone named `…water` is water, drawn
  * in vanilla's water texture by the model's water cell, which draws nothing else, so a shader pack can shade it as its
- * own water. Bones the model animates or the renderer drives are left out: the block entity renderer draws them.
+ * own water. A bone named `heap_…` marks a coal store, its cubes filling the space from the store's floor to its rim: it is
+ * never drawn, and the cells lay a {@link CoalHeap} in it as full as the controller's {@link ModeledController#fill}.
+ * Bones the model animates or the renderer drives are left out: the block entity renderer draws them.
  */
 final class MachineMesh {
     /** Groups besides the sections, numbered 0 up: the controller's bones and the lit and cold bones that follow its lit
@@ -41,6 +44,11 @@ final class MachineMesh {
     final Set<String> animated;
     /** Per facing, cell and group, keyed by {@link #key}. */
     private final Map<Long, List<Quad>> quads = new HashMap<>();
+    /** A coal store of one section, its space in blocks relative to the controller, per facing. */
+    private record Store(Direction front, int group, Vector3f min, Vector3f max) {}
+    private final List<Store> stores = new ArrayList<>();
+    /** Per facing and level, the coal in the stores by cell and section, keyed by {@link #key}. */
+    private final Map<Long, Map<Long, List<CoalHeap.Face>>> coal = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static final Map<MachineModel, MachineMesh> LOADED = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -73,9 +81,29 @@ final class MachineMesh {
         return mesh;
     }
 
-    /** Whether the renderer drives a bone itself: `sway_` bones swing in the wind, `float_<n>` bones drift on the
-     *  model's water and `fill_<n>` levels show by how full the machine is. */
-    static boolean driven(String name) { return name.startsWith("sway_") || name.startsWith("float_") || name.startsWith("fill_"); }
+    /** Whether the renderer drives a bone itself: `sway_` bones swing in the wind and `float_<n>` bones drift on the
+     *  model's water. */
+    static boolean driven(String name) { return name.startsWith("sway_") || name.startsWith("float_"); }
+
+    /** The coal lying in the model's stores at `level`, by cell and section, each face relative to its cell. */
+    Map<Long, List<CoalHeap.Face>> coal(Direction front, int level) {
+        return coal.computeIfAbsent((long) front.get2DDataValue() << 8 | level, k -> {
+            var out = new HashMap<Long, List<CoalHeap.Face>>();
+            for (int i = 0; i < stores.size(); i++) {
+                var s = stores.get(i);
+                if (s.front() != front) continue;
+                for (var face : CoalHeap.store(s.min().x * 16, s.min().z * 16, s.max().x * 16, s.max().z * 16, s.min().y * 16, s.max().y * 16, level, i)) {
+                    var centre = new Vector3f(); for (var p : face.corners()) centre.add(p); centre.div(4);
+                    int cell = cell(s.group(), front, centre);
+                    var offset = ModeledMachine.position(BlockPos.ZERO, front, model.cells.get(cell));
+                    var corners = new Vector3f[4];
+                    for (int j = 0; j < 4; j++) corners[j] = new Vector3f(face.corners()[j]).sub(offset.getX(), offset.getY(), offset.getZ());
+                    out.computeIfAbsent(key(front, cell, s.group()), c -> new ArrayList<>()).add(new CoalHeap.Face(corners, face.uv(), face.normal(), face.shade()));
+                }
+            }
+            return out;
+        });
+    }
 
     private void animate(GeoBone bone, Set<String> moved, boolean below) {
         boolean inside = below || moved.contains(bone.getName()) || driven(bone.getName());
@@ -95,6 +123,17 @@ final class MachineMesh {
         water |= bone.getName().endsWith("water");
         pose.pushPose();
         RenderUtil.prepMatrixForBone(pose, bone);
+        if (bone.getName().startsWith("heap_")) {
+            if (group < 0 || bone.getCubes().isEmpty() || !bone.getChildBones().isEmpty()) throw new IllegalStateException(model.id + ": " + bone.getName() + " must be cubes inside a section");
+            var min = new Vector3f(Float.MAX_VALUE); var max = new Vector3f(-Float.MAX_VALUE);
+            for (var cube : bone.getCubes()) for (var quad : cube.quads()) if (quad != null) for (var v : quad.vertices()) {
+                var at = pose.last().pose().transform(new Vector4f(v.position().x(), v.position().y(), v.position().z(), 1));
+                min.min(new Vector3f(at.x(), at.y(), at.z())); max.max(new Vector3f(at.x(), at.y(), at.z()));
+            }
+            stores.add(new Store(front, group, min, max));
+            pose.popPose();
+            return;
+        }
         for (var cube : bone.getCubes()) add(cube, group, water, front, pose);
         for (var child : bone.getChildBones()) add(child, group, water, front, pose);
         pose.popPose();

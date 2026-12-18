@@ -239,7 +239,7 @@ public class CivicGameTests {
             for (int i = 0; i < 4; i++) CivicService.feed(d, c, p, KilnContent.MINERAL_COAL.toStack(64), System.currentTimeMillis());
             h.assertTrue(c.coal() == 256 && d.owns(c.owner, p.getUUID()), "Feeding lights the hearth for its feeder");
         }).thenIdle(21).thenExecute(() -> {
-            h.assertTrue(hearth.working() && hearth.fill() == 2 && l.getBlockState(at).getLightEmission() == 15, "The fire burns, lights the ground and its heap shows the reserve");
+            h.assertTrue(hearth.working() && hearth.fill() == 3 && l.getBlockState(at).getLightEmission() == 15, "The fire burns, lights the ground and its heap shows the reserve");
             for (var stack : java.util.List.of(new ItemStack(Items.BRICKS, 18), new ItemStack(Items.IRON_INGOT, 4), new ItemStack(Items.OAK_PLANKS, 6))) ModeledMachine.build(hearth, p, stack);
             h.assertTrue(model.stage(hearth.build().sections) == 2, "Stage II stands from brick, iron and planks");
             before[0] = c.energy;

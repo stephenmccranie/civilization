@@ -39,7 +39,6 @@ public final class CoalMiningClient {
     }
     @EventBusSubscriber(modid="civilization",value=Dist.CLIENT,bus=EventBusSubscriber.Bus.MOD)
     public static final class Extensions {
-        @SubscribeEvent public static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e){e.enqueueWork(()->net.minecraft.client.renderer.item.ItemProperties.register(CoalMiningContent.SHOVEL.get(),net.minecraft.resources.ResourceLocation.parse("civilization:loaded"),(s,l,p,seed)->CoalMiningContent.load(s)>0?1:0));}
         @SubscribeEvent public static void register(RegisterClientExtensionsEvent e){e.registerItem(new IClientItemExtensions(){
             @Override public boolean applyForgeHandTransform(PoseStack pose,LocalPlayer p,HumanoidArm arm,ItemStack s,float partial,float equip,float swing){
                 int sign=arm==HumanoidArm.RIGHT?1:-1;var t=CoalPickItem.state(s);long server=t.contains("coalSwing")?t.getLong("coalSwing"):-100;
