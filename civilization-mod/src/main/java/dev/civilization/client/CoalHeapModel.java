@@ -137,8 +137,11 @@ public final class CoalHeapModel {
         private BakedModel load(int units) {
             // The heap lies in its own frame, x and z over the ground and y up; turned a quarter about x, its ground is
             // the blade's face and its up the face's outward normal.
-            float height = 1 + 3f * units / CoalShovelItem.CAPACITY, inset = 3 - 2f * units / CoalShovelItem.CAPACITY;
-            var faces = CoalHeap.lay(List.of(new CoalHeap.Mound(LEFT + inset, -TIP + inset, RIGHT - inset, -HEEL - inset, height)), LEFT, -TIP, RIGHT, -HEEL, 0, true, units);
+            // Its flanks run down to the blade's edges, so a full load stands as a ridge along the blade.
+            float height = 1.5f + 3.5f * units / CoalShovelItem.CAPACITY, inset = (height - .5f) / CoalHeap.SLOPE;
+            float midX = (LEFT + RIGHT) / 2, midZ = -(HEEL + TIP) / 2;
+            var mound = new CoalHeap.Mound(Math.min(LEFT + inset, midX), Math.min(-TIP + inset, midZ), Math.max(RIGHT - inset, midX), Math.max(-HEEL - inset, midZ), height);
+            var faces = CoalHeap.lay(List.of(mound), LEFT, -TIP, RIGHT, -HEEL, 0, true, units);
             var turn = new Matrix3f().rotationX((float)Math.PI / 2);
             var quads = new ArrayList<>(originalModel.getQuads(null, null, RandomSource.create()));
             for (var face : faces) {

@@ -132,7 +132,10 @@ final class CoalMiningVisualCheck {
         if(ticks==895)shot(mc,"shovel-6");
         if(ticks==900)check(server,()->CoalMiningContent.load(server.getPlayerList().getPlayers().getFirst().getMainHandItem(),16));
         if(ticks==915)shot(mc,"shovel-16");
-        if(ticks>920){if(!verified)throw new IllegalStateException("Server loop acceptance missing");com.mojang.logging.LogUtils.getLogger().info("COAL MINING VISUAL VERIFIED: held repeat cadence, release/GUI guards, camera-only guard, overhead rendered arc, partial synchronized face, exact stock/wear/labor, visible shovel load, native rail push, paced screen, existing Coal consumption, inventory, Photon and shaders disabled, synchronized notch collision without client push-out");mc.stop();}
+        if(ticks==916){mc.options.hideGui=true;mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);check(server,()->server.getPlayerList().getPlayers().getFirst().teleportTo(server.overworld(),.5,100,-3,java.util.Set.of(),60,10));}
+        if(ticks==935)shot(mc,"shovel-third");
+        if(ticks==936){mc.options.setCameraType(CameraType.FIRST_PERSON);mc.options.hideGui=false;}
+        if(ticks>940){if(!verified)throw new IllegalStateException("Server loop acceptance missing");com.mojang.logging.LogUtils.getLogger().info("COAL MINING VISUAL VERIFIED: held repeat cadence, release/GUI guards, camera-only guard, overhead rendered arc, partial synchronized face, exact stock/wear/labor, visible shovel load, native rail push, paced screen, existing Coal consumption, inventory, Photon and shaders disabled, synchronized notch collision without client push-out");mc.stop();}
     }
     private static void pile(net.minecraft.server.level.ServerLevel l,BlockPos at,int units){l.setBlockAndUpdate(at,CoalMiningContent.PILE.get().defaultBlockState().setValue(RawCoalPileBlock.UNITS,units));}
     private static void select(net.minecraft.server.level.ServerPlayer p,int slot){p.getInventory().selected=slot;p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(slot));}

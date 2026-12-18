@@ -22,8 +22,6 @@ public final class CoalHeap {
     /** Rise per run of a heap's flanks, about fifty degrees: lump coal stands steep. */
     public static final float SLOPE = 1.2f;
     /** Lumps sit on a grid this fine, sixteen units to six cells so the grids of neighbouring piles meet. */
-    private static final float SPACING = 16f / 6;
-    private static final float BED = 1, COLUMN = 2;
 
     /** A flat top over x0..x1, z0..z1 at `height` above the heap's floor. */
     public record Mound(float x0, float z0, float x1, float z1, float height) {
@@ -43,12 +41,16 @@ public final class CoalHeap {
 
     private final List<Mound> mounds;
     private final float x0, z0, x1, z1, floor;
+    /** Slack lies in square columns two units across, finer under a small heap, with its top half a column below the
+     *  surface; lumps lie a column and a third apart. */
+    private final float column, bed, spacing;
     private final boolean raw;
     private final long seed;
     private final List<Face> faces = new ArrayList<>();
 
     private CoalHeap(List<Mound> mounds, float x0, float z0, float x1, float z1, float floor, boolean raw, long seed) {
         this.mounds = mounds; this.x0 = x0; this.z0 = z0; this.x1 = x1; this.z1 = z1; this.floor = floor; this.raw = raw; this.seed = seed;
+        column = Math.min(2, Math.min(x1 - x0, z1 - z0) / 4); bed = column / 2; spacing = column * 4 / 3;
     }
 
     /** The faces of the coal lying over x0..x1, z0..z1 on `floor`, its surface the highest of `mounds`. `raw` coal from
@@ -74,23 +76,28 @@ public final class CoalHeap {
         return h;
     }
 
-    /** Slack under the lumps, in columns two units square, so no floor shows between them. */
+    /** Slack under the lumps, in columns, so no floor shows between them. */
     private void bed() {
         var rng = new java.util.Random(seed);
-        for (float x = x0; x < x1 - .01f; x += COLUMN) for (float z = z0; z < z1 - .01f; z += COLUMN) {
-            float w = Math.min(COLUMN, x1 - x), d = Math.min(COLUMN, z1 - z), h = column(x + w / 2, z + d / 2);
+        for (float x = x0; x < x1 - .01f; x += column) for (float z = z0; z < z1 - .01f; z += column) {
+            float w = Math.min(column, x1 - x), d = Math.min(column, z1 - z), h = slack(x + w / 2, z + d / 2);
             if (h <= .25f) continue;
             int[] panel = BEDS[rng.nextInt(BEDS.length)];
             float top = floor + h;
             face(List.of(new Vector3f(x, top, z), new Vector3f(x, top, z + d), new Vector3f(x + w, top, z + d), new Vector3f(x + w, top, z)), panel, SLACK, .8f, rng);
             // A side shows where the neighbouring column is lower, inside the heap or beyond its edge.
-            side(x + w, z, x + w, z + d, h, column(x + w + COLUMN / 2, z + d / 2), panel, rng);
-            side(x, z + d, x, z, h, column(x - COLUMN / 2, z + d / 2), panel, rng);
-            side(x + w, z + d, x, z + d, h, column(x + w / 2, z + d + COLUMN / 2), panel, rng);
-            side(x, z, x + w, z, h, column(x + w / 2, z - COLUMN / 2), panel, rng);
+            side(x + w, z, x + w, z + d, h, slack(x + w + column / 2, z + d / 2), panel, rng);
+            side(x, z + d, x, z, h, slack(x - column / 2, z + d / 2), panel, rng);
+            side(x + w, z + d, x, z + d, h, slack(x + w / 2, z + d + column / 2), panel, rng);
+            side(x, z, x + w, z, h, slack(x + w / 2, z - column / 2), panel, rng);
         }
     }
-    private float column(float x, float z) { return Math.max(0, surface(x, z) - BED); }
+    private float slack(float x, float z) { return Math.max(0, surface(x, z) - bed); }
+    /** The top of the slack column holding a point. */
+    private float bedUnder(float x, float z) {
+        float cx = x0 + (float)Math.floor((x - x0) / column) * column, cz = z0 + (float)Math.floor((z - z0) / column) * column;
+        return slack(cx + Math.min(column, x1 - cx) / 2, cz + Math.min(column, z1 - cz) / 2);
+    }
     private void side(float ax, float az, float bx, float bz, float h, float below, int[] panel, java.util.Random rng) {
         if (below >= h - .01f) return;
         float lo = floor + below, hi = floor + h;
@@ -101,9 +108,9 @@ public final class CoalHeap {
     private void lumps() {
         var rng = new java.util.Random(seed * 31 + 7);
         for (int pass = 0; pass < 2; pass++) {
-            float offset = pass * SPACING / 2;
-            for (float gx = x0 + offset; gx < x1; gx += SPACING) for (float gz = z0 + offset; gz < z1; gz += SPACING) {
-                float x = gx + rng.nextFloat() * SPACING, z = gz + rng.nextFloat() * SPACING;
+            float offset = pass * spacing / 2;
+            for (float gx = x0 + offset; gx < x1; gx += spacing) for (float gz = z0 + offset; gz < z1; gz += spacing) {
+                float x = gx + rng.nextFloat() * spacing, z = gz + rng.nextFloat() * spacing;
                 if (x >= x1 || z >= z1) { rng.nextLong(); continue; }
                 float h = surface(x, z);
                 if (h < .75f || pass == 1 && rng.nextFloat() < .35f) { rng.nextLong(); continue; }
@@ -136,7 +143,8 @@ public final class CoalHeap {
         var up = new Vector3f(-gx, 1, -gz).normalize();
         var turn = new Matrix3f().rotateY(rng.nextFloat() * 6.2832f).rotateX((rng.nextFloat() - .5f) * 1.1f).rotateZ((rng.nextFloat() - .5f) * 1.1f);
         var r = new Matrix3f().rotation(new Quaternionf().rotationTo(0, 1, 0, up.x, up.y, up.z)).mul(turn);
-        var centre = new Vector3f(x, floor + h + c * .5f, z);
+        // It rests on the slack under it, which a sharp crest leaves lower than the surface.
+        var centre = new Vector3f(x, floor + Math.min(h, bedUnder(x, z) + c) + c * .5f, z);
         int[] panel = raw && rng.nextFloat() < .12f ? SHALE[rng.nextInt(SHALE.length)] : COAL[rng.nextInt(COAL.length)];
         for (var face : body) {
             var placed = new ArrayList<Vector3f>();
