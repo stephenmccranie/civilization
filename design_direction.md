@@ -70,7 +70,9 @@ These are visual stages, not resource tiers. Precision, scale and command over e
 - Raw meat and fish give about half their stove-cooked value or less, so the full starting reserve plus hunting, roasting and foraging carries a new player to a Cooking Stove without starving, while farming and cooking stay clearly better than foraging.
 - Future husbandry uses farm feed at breeding and production, with no animal-hunger simulation or livestock region.
 - Household cooking uses one coal-fired station; a campfire also roasts raw food, three times slower and for half the calories the stove adds. Cooking raises food value; packed provisions conserve calories; food tiers express convenience, density and luxury on one calorie scale.
+- **Food spoils.** A stack owns its spoil time, an absolute world game time stamped when it drops; merged stacks keep the earlier time, so merging never extends life. Chests, stores, trade counters and death recovery carry it with no per-container code, and spoilage is settled only when a stack is shown, eaten, cooked, merged or moved: no ticking containers, world scans or loading.
 - **Tier 2 cooking** grows into a kitchen workshop of distinct multiblocks. Mastery is the player learning — no cooking XP — and pays off in higher-calorie meals and stronger work bonuses. Chopping is not a mastery mechanic.
+- **One craft of fire and timing.** Cooking and [metalwork](#workshops-parts-and-equipment) are the same skill and share one vocabulary: colour and sound that follow real heat, a best moment with a forgiving band either side, and a plain report of how early or late the act was.
 - Mastery means reading colour and sound cues that change continuously, with a forgiving optimal plateau. A frying sound runs under every active phase, with distinct textures for the plateau and overcooking; loudness follows pan heat.
 - Heat is a continuous physical dial, no presets. Stronger heat cooks faster and narrows the optimal window.
 - The first station is a dedicated stovetop with loading and serving in its interface; standing beside it is warmer than comfort but far below furnace heat. Cookware can rest on a countertop and return with its batch intact; already-paid heat keeps cooking gradually; handling awards no quality.
@@ -81,7 +83,8 @@ These are visual stages, not resource tiers. Precision, scale and command over e
 - Station proposals: preparation bench, cooking range (browning then simmering), oven (preheat, trays, a generous browned window), portioning bench (only if it earns a role); freely arranged, no room detection. Cues should work by colour or sound alone; no hidden quality rolls or perfect-state lamp. Recipe sets specialties; batch quality sets calories and bonus strength, capped by ingredient energy.
 - Husbandry products, domestic versus wild yields, feed-supported wool and hides, and any animal role in fertilizer.
 - Cheap foods such as berries must not undercut farmland.
-- **Proposal: spoiling and salting.** Raw meat and fish carry a spoil time, an absolute world game time stamped on the stack when it drops (about two in-game days); merged stacks keep the earlier time, so merging never extends life. Past it the stack becomes Spoiled Meat, a poor emergency food. Salting at a crafting table, raw meat plus Salt, makes Salted Meat that never spoils and cooks like the raw cut; Salt would come from boiling seawater in a pan over a fire or from a rock-salt deposit. The stack owns its deadline, so chests, stores, trade counters and death recovery carry it with no per-container code, and spoilage is settled only when a stack is shown, eaten, cooked, merged or moved: no ticking containers, world scans or loading. To decide: lifetimes, whether cooked food and crops spoil, the salt source, and whether cold air slows spoiling.
+- Spoiling: which foods spoil and how fast (proposal: raw meat and fish in about two in-game days, becoming Spoiled Meat, a poor emergency food), whether cooked food and crops spoil, and whether cold air slows it.
+- **Proposal: salting.** Raw meat plus Salt at a crafting table makes Salted Meat that never spoils and cooks like the raw cut; Salt would come from boiling seawater in a pan over a fire or from a rock-salt deposit.
 
 ## Farming and weather
 
@@ -95,6 +98,7 @@ These are visual stages, not resource tiers. Precision, scale and command over e
 - **Regional weather.** Weather runs in fixed 512×512-block districts — atmosphere, not claims — through one authoritative server query that natural rain, the Rain Caller and later towers all feed. Overworld only. Sleeping changes time, not weather.
 - **The sky shows the weather.** Shaders draw the server's weather, never weather of their own: the place's air temperature and the district's cloud and rain set every cloud layer, the haze, rainbows and shafts of light, the same for every player there; mist lies on the land, and a cave is a cave, at any height.
 - Natural rain lasts 25–35 minutes. Clear spells end with a constant chance over time (mean 12 real hours) and no minimum or maximum, so back-to-back storms and multi-day droughts both happen. Rain only: no lightning, wind, floods or destructive storms; snow is not irrigation.
+- **Seasons.** The year swings the one ambient temperature that crops, snow, comfort and the heat field already read, so winter is felt everywhere at once: the snow line moves, cold costs more, Coal is in demand and stores must be laid in. Since Coal is currency, the economy gets a yearly rhythm.
 - Crops and soil advance only while loaded; district schedules advance with server time; no offline catch-up or forced loading.
 - The **Rain Caller** is a creative/admin prototype with no Survival recipe, since a pocket item would bypass the towers' energy investment. It starts a 30-minute rain in the user's district, or reports that it is already raining. Rain benefits the whole district, with no rain ownership. Tower service will charge fuel only for rain it actually starts or sustains.
 - Wet soil darkens; hoe inspection reports suitability, growth rate and stored water; failed planting explains why. Photon is the primary shader target.
@@ -108,7 +112,7 @@ These are visual stages, not resource tiers. Precision, scale and command over e
 - The night sky: Photon's galaxy, and how dark nights are, to judge from pictures.
 - Weather fronts that carry rain and cloud across districts.
 - **Proposal: wind.** One smooth regional wind, answered by the same server query as rain, that every consumer reads: rain fronts crossing districts, drifting smoke, airship drag, sails and wind chill in the heat field. It would replace the agreed "no wind"; destructive storms stay out. To decide: how it varies with terrain and time, and which consumers come first.
-- **Proposal: seasons.** A yearly swing on ambient temperature: a moving snow line, rivers that freeze and stop boats, meltwater, harvest seasons and winter coal demand. It changes the crop clocks and, since Coal is currency, gives the economy a yearly rhythm. To decide: the year's length against the 60-minute day, which crops and rivers it governs, and whether frozen rivers carry freight.
+- Seasons: the year's length against the 60-minute day, how deep the swing is in each climate, which crops it governs, whether rivers freeze and stop boats or carry freight on the ice, and meltwater.
 
 ## Land, deposits and geography
 
@@ -119,6 +123,7 @@ Terrain makes opportunity understandable. One shared region/biome foundation dri
 - Food, timber and biological materials are renewable; metals, industrial fuels and strategic minerals are finite. Renewable metal and fuel sources are removed from loot and trading. Building materials stay plentiful. Automation may process finite stock but never replenish it.
 - **Climate bands** from the natural surface biome: coal never in hot country and twice as frequent in cold as temperate; oil never in cold country and twice as frequent in hot as temperate (halved from the first implementation); uranium equally rare everywhere. Climate changes frequency, not size. A town catchment of about 2,048 blocks' radius holds one or two cold-country coal opportunities and half that for hot-country oil; temperate country half of each. Towns may lack a resource and need trade. Sites use physical host-rock and cover checks, not flatness.
 - **Physical deposits.** Mining removes real coal and pumping lowers real oil. An oil seep above the centre reveals it but holds no reserve. Coal has no clue block: river cuts, cliffs and caves expose some seams. Derricks may stand anywhere above the oil footprint.
+- **Regional grade.** Regions differ in the grade of what they yield, each resource on its own, in a way a player reads from the land and finds intuitive, so a place becomes known for what it does best. Luck stays: the region sets what to expect and the dice still fall either side of it.
 - Ordinary small coal stays hand-mineable for usable Coal; huge veins use [manual mining](#manual-coal-mining).
 - **Uranium** is rare, small, hand-mined ore scattered through suitable frontier rock. Explorers wear a Geiger counter that clicks faster nearby and carry finds personally; value comes after processing. Exposed ore, uranium in hand and chests holding it show sparse silver radiation tracks — a visual cue only.
 - **Darkness.** Where no light reaches it is dark: underground and in any room the sky does not light, a torch, lamp or other light source is required to see, and one held in the hand or dropped lights its surroundings.
@@ -129,6 +134,7 @@ Terrain makes opportunity understandable. One shared region/biome foundation dri
 **Open**
 - Navigable river width, depth and continuity, local river elevations and permanent-world generation policy.
 - Realised stock, sites per climate, generation cost and depletion in representative worlds.
+- Regional grade: which resources carry it, what in the land shows it, how far it moves the centre of the [smelting roll](#workshops-parts-and-equipment), and how raw ore carries it to a distant Foundry.
 - How fresh uranium frontier stays available.
 - World lifespan: reserve horizon and expansion or reset policy before a permanent world, since nothing replenishes finite stock.
 - What else makes a cave damp besides water nearby: rain seeping through shallow rock, a wet climate above, depth. Proposal: wet rock that shines by torchlight, which needs the shader pack to give carried light a highlight.
@@ -238,7 +244,7 @@ Progression expands the quantities, distances and areas a player handles: person
 - **Cargo stores.** Every store holds a fixed volume of goods, drawn one for one as quarter-size blocks, with unlimited-count matching stacks. Stores take every block the hand carries: pieces by volume, any other block as one block of space, and right-click puts held goods onto a store. A wheelbarrow's load heaps above its tray rim. A pallet's stack fills its block, then rises into the block above while that block is empty. Pallets touching horizontally share one menu and summed capacity; each keeps its own stack, filled one pallet at a time and sorted by item.
 - **Personal carrying.** Building material travels as one offhand stack of up to 8 blocks or cut pieces, and buckets, which do not stack, one at a time, or in a worn backpack; matching pickups fill it. Tools, seeds, crops, small placeables and empty pallets use normal inventory. Old extra stock is recovered, never deleted.
 - **Backpack.** An early leather pack worn in an accessory slot adds the same room on every pack, ungraded: 8 slots and 24 building blocks. It comes off only empty.
-- A chest or barrel holds at most **8 building blocks in total**, one armful, the same goods the hand carries; tools, food and components keep 32-item stacks, and building stock belongs in stockpiles and cargo spaces. A chest already over the limit keeps everything and can be emptied but not added to. Containers must be empty to carry; ender storage is disabled.
+- **Objects and material.** Goods are one or the other. Objects (tools, food, parts and components) live in slots, in 32-item stacks. Building material lives only in the hand, a worn pack's block room and cargo stores, and never enters a slot, so chests, barrels, hoppers and every other slot container hold none, with no rule per container. A container that already holds building material keeps it and can be emptied but not added to. Containers must be empty to carry; ender storage is disabled.
 - The **wheelbarrow** is pushed over the ground at walking or sprinting speed, paying handling calories and climbing one-block rises, carrying eight hands: half a pallet. The coal minecart keeps its separate rail role.
 - **Supply-fed building.** Placement draws only from explicitly selected nearby supplies: a backpack bound to one wheelbarrow or Pallet group keeps the hand, and the block stacks already in the pack, topped up from it while the wearer builds within 16 blocks. It never adds new kinds of block. A bound pack supplies until it is unbound; the binding is shown beside the hotbar and checks access at every pull; out of reach, the pack alone refills the hand.
 - **Menus.** Every menu has one column on its right, in the same place: the Hand, the worn pack and the stores within reach, whose goods can be taken and stacked from there. Crafting, by recipe book or JEI, draws on all of them.
@@ -247,7 +253,7 @@ Progression expands the quantities, distances and areas a player handles: person
 **Open**
 - Wheelbarrow acquisition and loaded handling.
 - Supply-fed building in play: the 16-block reach, competing builders on one store and backpack size.
-- Universal enforcement across containers, machines, hoppers and recipes; unknown goods are never weightless.
+- How machines and recipes that consume building material take it without a slot; which goods count as material; unknown goods are never weightless.
 - The first powered loading upgrade; hoists, cranes and rail are examples only.
 - Journey times (proposal): everyday supplies minutes away, early resource trips 5–10 minutes, regional freight 10–20 minutes.
 - Fuel value versus pocket freight: stack limits, payloads and consumption tuned together.
@@ -333,11 +339,13 @@ Sable is the vehicle physics backend. Controls stay simple and stable, without l
 - A powered claim is a **safe zone**: its blocks and stores are protected, and no player inside it can be hurt by another, outside a Gladiator Pit match or a [declared siege](#conflict). It protects everyone inside, visitors and rivals included. New ground, from a placed or enlarged claim, starts protecting ten minutes later, blocks and people together.
 - No formal groups. Each claim has one owner and an owner-managed username whitelist with full access.
 - The **land controller**, crafted from coal and other resources, holds real coal like a chest. Tiers of 64×64, 128×128 and 256×256 blocks (64 tall) cost 1, 4 and 16 coal per real hour. Changing tier costs 24 hours of the new upkeep and starts a 24-hour cooldown, and is refused if it would empty the reserve.
+- **The hearth.** The land controller is a hearth that burns its Coal as a real fire. Its smoke, light and warmth are those of a fire burning the claim's upkeep, so a larger claim burns visibly harder, a powered claim is read from across a valley and a lapsed one stands cold.
 - **At zero energy a claim instantly becomes unclaimed.** Structures and goods remain.
 - **Takeover.** Land changes hands only after a won [siege](#conflict), and one win is enough. While the claim's stores stand open, the staker who took the land controller may buy the claim by depositing five times the stake that siege required, a price fixed when the siege was declared. The owner then has **48 hours** to move, with withdrawals and resizing locked and upkeep continuing. At the deadline ownership and payment transfer together, and the buyer receives the remaining energy. The seller may remove buildings, machines and goods — land is bought, not structures — but controller energy stays locked. If power runs out mid-takeover, protection ends, the takeover is cancelled and the buyer is fully refunded; the seller gets nothing.
 
 **Open**
 - Claim costs and capacity. The takeover's price of five times the stake is a first value.
+- The hearth's form at each tier, how far its smoke and light are seen, and how its warmth enters the [heat field](#heat-shelter-and-comfort).
 - Vehicle access; the automation and protection audit; public-server abuse policy.
 
 ## Information and interface
