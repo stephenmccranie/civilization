@@ -11,6 +11,7 @@ The agreed rules and setting, one section per system. "Agreed" means settled, no
 - The design target is up to 200 concurrent players, maintained by one human with assistant support. It is a goal, not verified capacity.
 - Gameplay is mostly custom Java; vanilla systems may be reworked or removed when the result is simpler and more intuitive.
 - **Felt before told.** The experience is the first measure of every system: natural, intuitive things to interact with that look, sound and move as though they were real, at a quality that is exciting and grand. What a player sees, hears and feels is designed with a system's rules, not added as polish, and a system whose state is learnt only from text is unfinished. The world gives the cue first and exact numbers come on inspection; a small shared sound and material vocabulary is tied to real state; working, stopped and complete states read without a menu. Prices, deadlines and protection are never hidden for atmosphere. This alone approves no new meters, minigames, slower actions or simulations.
+- The world pushes back no harder than its mobs already do; the rest of the challenge comes from other players.
 - Out of scope for now: global power networks, elaborate contracts, NPC labour, detailed ecology or chemistry and universal wear.
 
 **Joining.** A client needs a compatible Civilization network protocol, not an identical build; server-only generation, balance and settings changes never force a client update. The protocol version changes only when packets or synchronised content become incompatible, and missing or incompatible installations are rejected at the mod handshake. This is compatibility, not client authentication; client-only graphics mods may differ. The client ships as a Prism instance with a pre-launch updater ([modpack/README.md](modpack/README.md)).
@@ -19,6 +20,7 @@ The agreed rules and setting, one section per system. "Agreed" means settled, no
 - Setting statement, world name and tone.
 - Hosting budget and active chunk, entity and machine limits before any capacity promise.
 - Deferred ambitions: research progression, provenance, detailed wear, NPC labour, banking, general contracts.
+- **Proposal (later): villages as other players.** Rebuild villages as AI-run settlements that live by the same rules as players.
 - **Proposal: world memory.** One saved record of use, generalising the footstep-worn grass: wheel ruts on travelled ground, soot on walls beside working fires, and buildings on lapsed claims overgrowing into ruins worth salvaging. Visual first. To decide: which traces, whether any affect play, and their storage and bounded work.
 
 ## Setting and material style
@@ -54,6 +56,7 @@ These are visual stages, not resource tiers. Precision, scale and command over e
 - At depletion, walking and basic actions work; mining slows, sprinting and natural healing stop. Starvation alone has a health floor. Hand-foraging is a slow recovery route. Death and relog never refill calories.
 - Death leaves everything carried — inventory, armour, offhand, accessories and a worn pack's contents — in one **loot bag** where the player died; nothing stays with the player. On the frontier anyone can open it; in a powered claim only the player who died can, and which it is is fixed at the death. The bag rests on the nearest ground at or below the death; a death into the void leaves it where the player last stood.
 - **Respawn** stays vanilla: at the player's bed, or at the world spawn without one, at full health and with no further penalty. It keeps calorie state. The world spawn sits in an ordinary claim that the server owner keeps fuelled, so new players arrive in a safe zone; they get no other protection.
+- **Starting out.** A fresh solo player works their way up as in ordinary Survival: food, tools and claim inputs are reachable alone, without buyers. Every system is held to that.
 - **Bag tiers.** The most valuable single thing inside sets the tier, never the quantity, and the tier sets the look, told apart at a glance: a stencilled burlap **sack** for food, raw materials, wood and stone tools and building blocks; a leather **satchel** for iron and steel goods, firearms and ammunition; a black-steel **strongbox** with a gold pinstripe for gold, diamond and netherite gear, uranium, refined fuel and charges. Goods are taken from a bag and never put in, so its tier only falls as it is emptied, and an empty bag vanishes.
 - **Bag decay.** A sack lasts an hour, a satchel a day and a strongbox a week, on server time whether or not the place is loaded and the same inside claims. A bag that drops a tier has at most the new tier's lifetime left. When the time ends, the bag and whatever is left in it are gone. Until then nothing destroys it: not fire, lava or explosions. No map marks it; the death screen says where the player died.
 - **Experience** goes in the bag, less a quarter lost to the death. The first player to open the bag receives it, and it never sets the tier.
@@ -61,7 +64,6 @@ These are visual stages, not resource tiers. Precision, scale and command over e
 
 **Open**
 - Labor and food in real energy: labor is game-scaled (assembly's 5 kcal/s is about 21 kW, far above real human output), while food comes fast, since a whole cow is about 1,000 MJ in two seconds. Real metabolic labor would need a slower food supply.
-- Spawn, starting items and subsistence: a fresh solo player must reach food, tools and claim inputs without existing buyers.
 
 ## Food and cooking
 
@@ -70,7 +72,9 @@ These are visual stages, not resource tiers. Precision, scale and command over e
 - Raw meat and fish give about half their stove-cooked value or less, so the full starting reserve plus hunting, roasting and foraging carries a new player to a Cooking Stove without starving, while farming and cooking stay clearly better than foraging.
 - Future husbandry uses farm feed at breeding and production, with no animal-hunger simulation or livestock region.
 - Household cooking uses one coal-fired station; a campfire also roasts raw food, three times slower and for half the calories the stove adds. Cooking raises food value; packed provisions conserve calories; food tiers express convenience, density and luxury on one calorie scale.
-- **Tier 2 cooking** grows into a kitchen workshop of distinct multiblocks. Mastery is the player learning — no cooking XP — and pays off in higher-calorie meals and stronger work bonuses. Chopping is not a mastery mechanic.
+- **Food spoils.** A stack owns its spoil time, an absolute world game time stamped when it drops; merged stacks keep the earlier time, so merging never extends life. Chests, stores, trade counters and death recovery carry it with no per-container code, and spoilage is settled only when a stack is shown, eaten, cooked, merged or moved: no ticking containers, world scans or loading.
+- **Tier 2 cooking** grows into a kitchen workshop of distinct multiblocks, one for each stage of preparation, as in a real kitchen. Mastery is the player learning — no cooking XP — and pays off in higher-calorie meals and stronger work bonuses. Chopping is not a mastery mechanic.
+- **One craft of fire and timing.** Cooking and [metalwork](#workshops-parts-and-equipment) are the same skill and share one vocabulary: colour and sound that follow real heat, a best moment with a forgiving band either side, and a plain report of how early or late the act was.
 - Mastery means reading colour and sound cues that change continuously, with a forgiving optimal plateau. A frying sound runs under every active phase, with distinct textures for the plateau and overcooking; loudness follows pan heat.
 - Heat is a continuous physical dial, no presets. Stronger heat cooks faster and narrows the optimal window.
 - The first station is a dedicated stovetop with loading and serving in its interface; standing beside it is warmer than comfort but far below furnace heat. Cookware can rest on a countertop and return with its batch intact; already-paid heat keeps cooking gradually; handling awards no quality.
@@ -81,7 +85,8 @@ These are visual stages, not resource tiers. Precision, scale and command over e
 - Station proposals: preparation bench, cooking range (browning then simmering), oven (preheat, trays, a generous browned window), portioning bench (only if it earns a role); freely arranged, no room detection. Cues should work by colour or sound alone; no hidden quality rolls or perfect-state lamp. Recipe sets specialties; batch quality sets calories and bonus strength, capped by ingredient energy.
 - Husbandry products, domestic versus wild yields, feed-supported wool and hides, and any animal role in fertilizer.
 - Cheap foods such as berries must not undercut farmland.
-- **Proposal: spoiling and salting.** Raw meat and fish carry a spoil time, an absolute world game time stamped on the stack when it drops (about two in-game days); merged stacks keep the earlier time, so merging never extends life. Past it the stack becomes Spoiled Meat, a poor emergency food. Salting at a crafting table, raw meat plus Salt, makes Salted Meat that never spoils and cooks like the raw cut; Salt would come from boiling seawater in a pan over a fire or from a rock-salt deposit. The stack owns its deadline, so chests, stores, trade counters and death recovery carry it with no per-container code, and spoilage is settled only when a stack is shown, eaten, cooked, merged or moved: no ticking containers, world scans or loading. To decide: lifetimes, whether cooked food and crops spoil, the salt source, and whether cold air slows spoiling.
+- Spoiling: which foods spoil and how fast (proposal: raw meat and fish in about two in-game days, becoming Spoiled Meat, a poor emergency food), whether cooked food and crops spoil, and whether cold air slows it.
+- **Proposal: salting.** Raw meat plus Salt at a crafting table makes Salted Meat that never spoils and cooks like the raw cut; Salt would come from boiling seawater in a pan over a fire or from a rock-salt deposit.
 
 ## Farming and weather
 
@@ -94,7 +99,9 @@ These are visual stages, not resource tiers. Precision, scale and command over e
 - **Basic felling.** Cutting a log of a natural tree drops every log of that tree at and above the cut, each as if broken by hand; the stump stays and leaves decay. Log buildings never fall. It answers the strongest playtest complaint, chopping one log at a time. The cut takes longer for each log it will fell, a quarter of a log's breaking time per log, so a big tree is real work yet far quicker than chopping it log by log.
 - **Regional weather.** Weather runs in fixed 512×512-block districts — atmosphere, not claims — through one authoritative server query that natural rain, the Rain Caller and later towers all feed. Overworld only. Sleeping changes time, not weather.
 - **The sky shows the weather.** Shaders draw the server's weather, never weather of their own: the place's air temperature and the district's cloud and rain set every cloud layer, the haze, rainbows and shafts of light, the same for every player there; mist lies on the land, and a cave is a cave, at any height.
-- Natural rain lasts 25–35 minutes. Clear spells end with a constant chance over time (mean 12 real hours) and no minimum or maximum, so back-to-back storms and multi-day droughts both happen. Rain only: no lightning, wind, floods or destructive storms; snow is not irrigation.
+- Natural rain lasts 25–35 minutes. Clear spells end with a constant chance over time (mean 12 real hours) and no minimum or maximum, so back-to-back storms and multi-day droughts both happen. Rain and [wind](#farming-and-weather) only: no lightning, floods or destructive storms; snow is not irrigation.
+- **Wind.** One smooth regional wind, answered by the same server query as rain, is read by everything it moves: rain fronts crossing districts, drifting smoke, airship drag, sails and wind chill in the heat field.
+- **Seasons.** The year swings the one ambient temperature that crops, snow, comfort and the heat field already read, so winter is felt everywhere at once: the snow line moves, cold costs more, Coal is in demand and stores must be laid in. Since Coal is currency, the economy gets a yearly rhythm.
 - Crops and soil advance only while loaded; district schedules advance with server time; no offline catch-up or forced loading.
 - The **Rain Caller** is a creative/admin prototype with no Survival recipe, since a pocket item would bypass the towers' energy investment. It starts a 30-minute rain in the user's district, or reports that it is already raining. Rain benefits the whole district, with no rain ownership. Tower service will charge fuel only for rain it actually starts or sustains.
 - Wet soil darkens; hoe inspection reports suitability, growth rate and stored water; failed planting explains why. Photon is the primary shader target.
@@ -104,11 +111,10 @@ These are visual stages, not resource tiers. Precision, scale and command over e
 - Meltwater and cold-region farming.
 - Advanced felling and timber hauling, to be designed later; basic felling stands in until then.
 - The Rain Caller's eventual form; tower energy and Survival access; offline production.
-- **Proposal: rain seen coming.** Cloud builds over the last minutes of a clear spell, high streaks, then a sheet, then towers, so rain is read from the sky before it falls. It would make rain foreseeable to farmers.
 - The night sky: Photon's galaxy, and how dark nights are, to judge from pictures.
 - Weather fronts that carry rain and cloud across districts.
-- **Proposal: wind.** One smooth regional wind, answered by the same server query as rain, that every consumer reads: rain fronts crossing districts, drifting smoke, airship drag, sails and wind chill in the heat field. It would replace the agreed "no wind"; destructive storms stay out. To decide: how it varies with terrain and time, and which consumers come first.
-- **Proposal: seasons.** A yearly swing on ambient temperature: a moving snow line, rivers that freeze and stop boats, meltwater, harvest seasons and winter coal demand. It changes the crop clocks and, since Coal is currency, gives the economy a yearly rhythm. To decide: the year's length against the 60-minute day, which crops and rivers it governs, and whether frozen rivers carry freight.
+- Wind: how it varies with terrain and time, and which consumers come first.
+- Seasons: the year's length against the 60-minute day, how deep the swing is in each climate, which crops it governs, whether rivers freeze and stop boats or carry freight on the ice, and meltwater.
 
 ## Land, deposits and geography
 
@@ -119,18 +125,22 @@ Terrain makes opportunity understandable. One shared region/biome foundation dri
 - Food, timber and biological materials are renewable; metals, industrial fuels and strategic minerals are finite. Renewable metal and fuel sources are removed from loot and trading. Building materials stay plentiful. Automation may process finite stock but never replenish it.
 - **Climate bands** from the natural surface biome: coal never in hot country and twice as frequent in cold as temperate; oil never in cold country and twice as frequent in hot as temperate (halved from the first implementation); uranium equally rare everywhere. Climate changes frequency, not size. A town catchment of about 2,048 blocks' radius holds one or two cold-country coal opportunities and half that for hot-country oil; temperate country half of each. Towns may lack a resource and need trade. Sites use physical host-rock and cover checks, not flatness.
 - **Physical deposits.** Mining removes real coal and pumping lowers real oil. An oil seep above the centre reveals it but holds no reserve. Coal has no clue block: river cuts, cliffs and caves expose some seams. Derricks may stand anywhere above the oil footprint.
+- **Regional grade.** Regions differ in the grade of what they yield, each resource on its own, in a way a player reads from the land and finds intuitive, so a place becomes known for what it does best. Each resource's good country follows its own slow pattern across the world, in regions about the size of the temperature regions, roughly 7,000 blocks across, and independent of climate, terrain and every other resource, so a town's catchment usually holds one good metal and lacks others, so no region holds the best of everything and trade carries the difference. Luck stays: the region sets what to expect and the dice still fall either side of it.
 - Ordinary small coal stays hand-mineable for usable Coal; huge veins use [manual mining](#manual-coal-mining).
 - **Uranium** is rare, small, hand-mined ore scattered through suitable frontier rock. Explorers wear a Geiger counter that clicks faster nearby and carry finds personally; value comes after processing. Exposed ore, uranium in hand and chests holding it show sparse silver radiation tracks — a visual cue only.
 - **Darkness.** Where no light reaches it is dark: underground and in any room the sky does not light, a torch, lamp or other light source is required to see, and one held in the hand or dropped lights its surroundings.
 - **Damp caves.** Underground air near water is a mist, thicker the nearer the water, which a light shows and darkness hides, and water drips from the rock there, so water underground is heard and felt before it is found.
 - Three accessory slots beside the player portrait hold wearable role tools and one backpack, never a power ladder.
+- **Worked-out ground is left behind.** Nothing replenishes finite stock: when a place's reserves run out, players move to the frontier and explore new terrain.
 - Deposit geography is developed against fresh worlds; existing natural sites need no migration during development.
 
 **Open**
 - Navigable river width, depth and continuity, local river elevations and permanent-world generation policy.
 - Realised stock, sites per climate, generation cost and depletion in representative worlds.
+- Regional grade: which resources carry it (proposal: the graded metals first, iron, copper, gold and diamond; timber, wool and hides later).
+- **Proposal: rich and lean ore.** The region moves the centre of the [smelting roll](#workshops-parts-and-equipment) between about 60% and 90%, with today's spread either side. The ore face shows it in three bands, few dull flecks for lean ore and many bright ones for rich, with the exact centre on inspection, and raw ore keeps its richness as an item so hauling good ore to a distant Foundry pays.
 - How fresh uranium frontier stays available.
-- World lifespan: reserve horizon and expansion or reset policy before a permanent world, since nothing replenishes finite stock.
+- World lifespan: how long reserves last against how far the frontier reaches.
 - What else makes a cave damp besides water nearby: rain seeping through shallow rock, a wet climate above, depth. Proposal: wet rock that shines by torchlight, which needs the shader pack to give carried light a highlight.
 
 ## Energy and industry
@@ -222,12 +232,12 @@ Towns concentrate production, customers and services: rural farms, mines and for
 
 - Construction respects volume: **one log → one plank block**. Saws cut halves, quarter beams and eighth cubes on a 2×2×2 grid, and are the only source of slabs. Pieces place freely, cost labour by volume and recombine without loss.
 - **Multiblocks.** Machines are native Blockbench models, each a new design, built from their controller in sections: holding a controller shows the whole machine where a right-click would put it, and a placed one shows the missing sections while inspected. Right-clicking the machine with material in either hand, including the offhand that carries building material, pays toward the sections in order, any amount at a time, and a section is built once paid in full; each section consumes real items and labour, needs clear, accessible space and is refunded once when broken, so damage stays local and repairable. Guides show remaining materials and obstructions, and stay cheap to render. Machines not yet redrawn keep block structures built from full blocks and saw cuts, fed through the same controller or placed by hand.
+- There is no structural support: blocks hold wherever they are placed.
 - Placed crafting tables keep a shared nine-slot grid that persists when closed, so players can fetch more and cooperate.
 - **Builder's Line** is a wooden mason's cord reel. With blocks in the other hand it builds; with a tool, it mines. Two right-clicks mark endpoints along one world axis and immediately work the whole line (up to 16 full blocks, four per second, 16-block reach); crouch-right-click cancels. Normal costs and wear apply, and work stops at the first obstruction. It comes from the Smithy.
 
 **Open**
 - Builder's Line length and pace in play, a powered speed boost, shaped pieces, functional blocks and vessels.
-- **Proposal: structural support.** Each material spans a limited distance from its support: timber short, masonry arches further, black steel frames furthest, so steel unlocks monumental building and breaching a wall matters in a siege. Checked only when a block changes, within a bounded neighbourhood. To decide: whether unsupported blocks fall or simply cannot be placed, what happens to existing builds, whether natural terrain and mines are exempt (cave-ins are not agreed), and the spans.
 
 ## Storage, carrying and hauling
 
@@ -235,10 +245,10 @@ Progression expands the quantities, distances and areas a player handles: person
 
 - Material volume, storage volume and mass are distinct and separate from energy value. A stone block is 1 m³; its cut pieces preserve it.
 - **One packing density.** Carried and stored building goods pack 64 to a block of space, so every capacity is the carrier's real interior at that density: a hand holds an armful of 8, a wheelbarrow 64 and a pallet 128 in a stack two blocks high.
-- **Cargo stores.** Every store holds a fixed volume of goods, drawn one for one as quarter-size blocks, with unlimited-count matching stacks. Stores take every block the hand carries: pieces by volume, any other block as one block of space, and right-click puts held goods onto a store. A wheelbarrow's load heaps above its tray rim. A pallet's stack fills its block, then rises into the block above while that block is empty. Pallets touching horizontally share one menu and summed capacity; each keeps its own stack, filled one pallet at a time and sorted by item.
+- **Cargo stores.** Every store holds a fixed volume of goods, drawn one for one as quarter-size blocks, with unlimited-count matching stacks. Machines and recipes that consume building material draw it from the hand and stores, never a slot. Stores take every block the hand carries: pieces by volume, any other block as one block of space, and right-click puts held goods onto a store. A wheelbarrow's load heaps above its tray rim. A pallet's stack fills its block, then rises into the block above while that block is empty. Pallets touching horizontally share one menu and summed capacity; each keeps its own stack, filled one pallet at a time and sorted by item.
 - **Personal carrying.** Building material travels as one offhand stack of up to 8 blocks or cut pieces, and buckets, which do not stack, one at a time, or in a worn backpack; matching pickups fill it. Tools, seeds, crops, small placeables and empty pallets use normal inventory. Old extra stock is recovered, never deleted.
 - **Backpack.** An early leather pack worn in an accessory slot adds the same room on every pack, ungraded: 8 slots and 24 building blocks. It comes off only empty.
-- A chest or barrel holds at most **8 building blocks in total**, one armful, the same goods the hand carries; tools, food and components keep 32-item stacks, and building stock belongs in stockpiles and cargo spaces. A chest already over the limit keeps everything and can be emptied but not added to. Containers must be empty to carry; ender storage is disabled.
+- **Objects and material.** Goods are one or the other. Objects (tools, food, parts and components) live in slots, in 32-item stacks. Building material lives only in the hand, a worn pack's block room and cargo stores, and never enters a slot, so chests, barrels, hoppers and every other slot container hold none, with no rule per container. A container that already holds building material keeps it and can be emptied but not added to. Containers must be empty to carry; ender storage is disabled.
 - The **wheelbarrow** is pushed over the ground at walking or sprinting speed, paying handling calories and climbing one-block rises, carrying eight hands: half a pallet. The coal minecart keeps its separate rail role.
 - **Supply-fed building.** Placement draws only from explicitly selected nearby supplies: a backpack bound to one wheelbarrow or Pallet group keeps the hand, and the block stacks already in the pack, topped up from it while the wearer builds within 16 blocks. It never adds new kinds of block. A bound pack supplies until it is unbound; the binding is shown beside the hotbar and checks access at every pull; out of reach, the pack alone refills the hand.
 - **Menus.** Every menu has one column on its right, in the same place: the Hand, the worn pack and the stores within reach, whose goods can be taken and stacked from there. Crafting, by recipe book or JEI, draws on all of them.
@@ -247,7 +257,7 @@ Progression expands the quantities, distances and areas a player handles: person
 **Open**
 - Wheelbarrow acquisition and loaded handling.
 - Supply-fed building in play: the 16-block reach, competing builders on one store and backpack size.
-- Universal enforcement across containers, machines, hoppers and recipes; unknown goods are never weightless.
+- How a machine or recipe draws building material without a slot; which goods count as material; unknown goods are never weightless.
 - The first powered loading upgrade; hoists, cranes and rail are examples only.
 - Journey times (proposal): everyday supplies minutes away, early resource trips 5–10 minutes, regional freight 10–20 minutes.
 - Fuel value versus pocket freight: stack limits, payloads and consumption tuned together.
@@ -276,10 +286,12 @@ One environmental temperature field connects buildings, machines and people.
 
 Mass, heat capacity and stored fuel energy are separate quantities drawn from shared material and shape properties, all in real units; heat and fuel energy are joules, and the heat field stores joules from the real material data. Machine work credit is separate again. Sable owns rigid-body motion; Civilization supplies narrow adapters, energy accounting and gameplay policy. Controls stay simple, with no hidden engineering chores, and the foundation comes before any cargo penalty or machine-temperature rule.
 
+- **Rope.** One tension link between two points or bodies is the single primitive behind mooring, towed barges, cable ferries, cranes and hoists, aerial tramways and lifts.
+
 **Open**
 - Dynamic cargo mass and heat aboard moving vessels.
 - Cargo penalties and machine-temperature rules each need approval.
-- **Proposal: rope.** One tension link between two points or bodies, the single primitive behind mooring, towed barges, cable ferries, cranes and hoists, aerial tramways and lifts. To decide: the first use (mooring for freight docking is a candidate), length and strength limits, and how Sable carries it.
+- Rope: the first use (mooring for freight docking is a candidate), length and strength limits, and how Sable carries it.
 
 ## Transport
 
@@ -314,7 +326,7 @@ Sable is the vehicle physics backend. Controls stay simple and stable, without l
 - Sable's PolyForm Shield license question is deferred by the owner.
 - River current beyond engine boats: rowed boats, which need a client release, swimmers and dropped items; faster rapids, which would make heads of navigation but may break loaded journeys both ways; and steering a drifting hull, which today does not answer the wheel.
 - **Proposal: rafts and log drives.** An engineless timber raft steered by a hand sweep, carried downstream by the current and broken up for its timber on arrival as flatboats were, would give the coal tier its river freight; felled logs could float to a mill the same way, one answer to [advanced felling and hauling](#farming-and-weather). To decide: the raft's build and steering labour, and loose logs' custody and bounded work.
-- **Proposal: sails.** Wind-driven freight before the Hot-Bulb Engine, slow and at the wind's mercy. It needs the [wind proposal](#farming-and-weather) and a ruling beside "no renewable industrial power": sails would move vessels, never machines.
+- **Proposal: sails.** Wind-driven freight before the Hot-Bulb Engine, slow and at the wind's mercy. It reads the [wind](#farming-and-weather) and needs a ruling beside "no renewable industrial power": sails would move vessels, never machines.
 - **Proposal: grade-limited rail.** Trains with real mass climb only gentle grades, so passes and valley routes become strategic and surveying a line is play.
 
 ## Currency and trade
@@ -333,11 +345,13 @@ Sable is the vehicle physics backend. Controls stay simple and stable, without l
 - A powered claim is a **safe zone**: its blocks and stores are protected, and no player inside it can be hurt by another, outside a Gladiator Pit match or a [declared siege](#conflict). It protects everyone inside, visitors and rivals included. New ground, from a placed or enlarged claim, starts protecting ten minutes later, blocks and people together.
 - No formal groups. Each claim has one owner and an owner-managed username whitelist with full access.
 - The **land controller**, crafted from coal and other resources, holds real coal like a chest. Tiers of 64×64, 128×128 and 256×256 blocks (64 tall) cost 1, 4 and 16 coal per real hour. Changing tier costs 24 hours of the new upkeep and starts a 24-hour cooldown, and is refused if it would empty the reserve.
+- **The hearth.** The land controller is a hearth that burns its Coal as a real fire. Its smoke, light and warmth are those of a fire burning the claim's upkeep, so a larger claim burns visibly harder, a powered claim is read from across a valley and a lapsed one stands cold.
 - **At zero energy a claim instantly becomes unclaimed.** Structures and goods remain.
-- **Takeover.** Once a month a buyer can pay the owner a significant premium over the claim's stored energy. The full payment is deposited and the price fixed; the owner then has **one week** to move, with withdrawals and resizing locked and upkeep continuing. At the deadline ownership and payment transfer together, and the buyer receives the remaining energy. The seller may remove buildings, machines and goods — land is bought, not structures — but controller energy stays locked. If power runs out mid-takeover, protection ends, the takeover is cancelled and the buyer is fully refunded; the seller gets nothing.
+- **Takeover.** Land changes hands only by a takeover, at five times the stake a [siege](#conflict) of the claim requires. It opens in two ways. After a won siege, and one win is enough, the staker who took the land controller may buy while the claim's stores stand open, at a price fixed when the siege was declared. And an owner may open a claim to sale at the land controller, a setting they can switch at any time; while it is open, anyone may buy without a siege, at the price when they pay. The owner then has **48 hours** to move, with withdrawals and resizing locked and upkeep continuing. At the deadline ownership and payment transfer together, and the buyer receives the remaining energy. The seller may remove buildings, machines and goods — land is bought, not structures — but controller energy stays locked. If power runs out mid-takeover, protection ends, the takeover is cancelled and the buyer is fully refunded; the seller gets nothing.
 
 **Open**
-- The takeover calendar and premium; claim costs and capacity.
+- Claim costs and capacity. The takeover's price of five times the stake is a first value.
+- The hearth's form at each tier, how far its smoke and light are seen, and how its warmth enters the [heat field](#heat-shelter-and-comfort).
 - Vehicle access; the automation and protection audit; public-server abuse policy.
 
 ## Information and interface
@@ -346,23 +360,24 @@ Sable is the vehicle physics backend. Controls stay simple and stable, without l
 - **Map.** The map lives on a physical 2×2 Survey Table — no handheld map, map key or minimap. Nearby terrain is revealed automatically and shared at the table. It shows public shops and property; deposit finds stay private unless shared; nobody is tracked live. The loop is **search goods → inspect offer → mark destination → travel**, without a mandatory dashboard.
 - **Cabinet interface.** Machines and civic controllers share one warm tan cabinet with brass and dark metal, native slots, a clear input-to-output flow and an optional recipe drawer. Coal machines show an animated fire; liquid machines show sight glasses.
 - Choosing a recipe shows ghost requirements, never real stock; inserting materials directly works too. Workshops run only an unambiguous recipe and never burn fuel waiting. Extra slots never multiply speed.
+- Global chat stays.
 - The Tab list shows each player's ping, averaged over five seconds, with waiting and overdue states rather than zero.
 
 **Open**
 - Item search, destination pins and sharing; recipe-drawer discoverability.
 - **Proposal: industry seen from afar.** Coal smoke rising from working machines and bent by the wind, lit windows and lamps at night, and vessels drawn at Distant Horizons range, so power is read from the landscape. Client presentation of real state only.
-- **Proposal: communication as infrastructure.** Speech and sound carry by distance, bells and whistles signal across a valley, and long-range messages need built things such as telegraph and radio. It would remove global chat. To decide: voice or text, what newcomers and moderation use instead of chat, and each device's range and cost.
 
 ## Conflict
 
-- **Frontier.** Outside powered claims any player can attack any other, and what the dead carried can be taken from their [loot bag](#people-calories-movement-and-recovery). Powered claims are [safe zones](#ownership-and-access). No worn flag opts in or out. A hit lands only when attacker and victim both count as on the frontier, so nobody shoots into or out of a claim. Vessels, vehicles, pets and livestock have no rule of their own: on the frontier they can be boarded, taken or killed, and inside a powered claim the claim protects them.
+- **Frontier.** Outside powered claims any player can attack any other, and what the dead carried can be taken from their [loot bag](#people-calories-movement-and-recovery). Powered claims are [safe zones](#ownership-and-access). No worn flag opts in or out. A hit lands only on a victim who counts as on the frontier, so nobody shoots into a claim. Out of one, only its owner and whitelist can hit, and doing so marks them, so a fort commands the ground its guns reach and answers for every shot; a visitor inside a claim can hurt nobody. Vessels, vehicles, pets and livestock have no rule of their own: on the frontier they can be boarded, taken or killed, and inside a powered claim the claim protects them.
 - **Marked.** Hurting another player marks the attacker for five minutes, restarted by each hit. A marked player counts as on the frontier wherever they stand, and anyone can hit them from anywhere, including from inside a claim; a bag they leave in a claim is open to anyone. Hitting a marked player marks the attacker like any other hit, so fighting back marks the victim too.
 - **Logging out** on the frontier leaves the player's body in the world for 30 seconds, and a marked player's until the mark ends. In a safe zone the player leaves at once.
 - **Sieges.** A powered claim is raided only by a declared siege, at any hour. An attacker stakes Coal at the land controller, as much as the claim's stored Coal and at least a week of its upkeep, and the map shows the siege; any number of players may stake into it. Five minutes later a one-hour window opens, in which everyone inside the claim counts as on the frontier and charges work. A staker who holds the land controller for 30 uninterrupted seconds, unhurt, wins: stakes are returned and every store in the claim opens to anyone for 30 minutes, while blocks still yield only to charges. If the window closes first, every stake goes to the defender. From the declaration until the siege ends, the reserve is locked against withdrawal. Afterwards protection returns in full. A claim can be besieged as often as attackers will stake.
-- **A siege takes goods, never land.** Raiders keep only what they can haul away; the land, its reserve, buildings and machines stay with the owner. Resource sites have no control point of their own: a derrick or coal site is besieged through its claim's land controller, for the stock it holds. The Oil Derrick is built section by section from fed materials, and damage removes only the hit section.
+- **A siege takes goods; land must be bought.** Raiders keep only what they can haul away; the land, its reserve, buildings and machines stay with the owner unless the winner pays for a [takeover](#ownership-and-access). Resource sites have no control point of their own: a derrick or coal site is besieged through its claim's land controller, for the stock it holds. The Oil Derrick is built section by section from fed materials, and damage removes only the hit section.
 - **Breaching.** In a claim under siege, blocks give way only to **charges**, made with gunpowder and so with the sulfur that also makes fertilizer. A charge is set against a wall face, burns a loud ten-second fuse and cuts a hole one block wide and two tall straight in, with no crater. Its power is spent block by block, by material and real thickness: one charge passes four blocks of earth, sand, glass, raw stone or cobblestone, or two of timber; a block of laid masonry takes two charges and a block of steel four. Laid masonry is fired and cut block, such as bricks and stone bricks, and obsidian. Only what a defender built and paid for resists, so burying a vault in a hillside gains little. A part-broken block shows cracks and mends when the siege ends. Cut pieces count by their thickness, so doors and gates are the weak point. Charges go only where an attacker can stand, since attackers place no blocks in the claim. A defender who reaches a lit charge pulls the fuse and keeps it. A breach stays open until the siege ends, then is rebuilt by hand from its rubble, which blown blocks drop. Charges never touch the land controller, loot bags or anything outside the claim under siege. The charge replaces TNT as the only craftable explosive.
+- **Strength is seen, never counted.** Nothing reports a player's or claim's strength at a distance: no member list, stockpile or ammunition count, and no reserve on the map. A claim's reserve shows only to someone standing at its land controller, since stakes and prices are set from it, and its whitelist only to its owner. Strength is read from what can be seen, such as a hearth's smoke, so wars start when two sides judge it differently.
 - **Defences look like buildings.** Realistic, good-looking construction — walls, gates, towers, strongrooms — must be the efficient defence. Layered bunker cubes must never pay.
-- **Buyouts stay.** A [takeover](#ownership-and-access) is the only way land changes hands and the peaceful way to put valuable land to better use. A claim under takeover can still be besieged.
+- **Land is won, then paid for.** A [takeover](#ownership-and-access) is the only way land changes hands, and it opens only to the winner of a siege or, when the owner has opened the claim to sale, to any buyer, so nobody loses land against their will without first losing a fight. The reserve an owner keeps sets both the stake and the price. A claim under takeover can still be besieged.
 - **Combat.** One health bar and one damage path serve every weapon; melee and bows stay vanilla. Bullets meet half an armour's usual protection, at most 40%, never its enchantments, and pass shields. A gun's damage scales with its grade, like other equipment. A headshot does half as much again, and any helmet cancels it. Bullets respect cut pieces, so loopholes and battlements work as firing positions.
 - **Healing.** Instant healing is removed: totems, enchanted golden apples, and healing and regeneration potions; golden apples no longer regenerate. Natural healing stops for 30 seconds after another player hurts you; harm from anything else does not pause it. A Cloth **bandage**, two from one Cloth, heals 2 health for every 2 seconds its user holds it in use and spends one bandage each time, at eating pace and never while sprinting, for the same calories as natural healing. Elytra and the mace are removed too; ender pearls stay, for the Eye of Ender, but cannot be thrown. Other vanilla potions and enchantments stay.
 - **Gunpowder** is made from refinery sulfur and Coal, 4 from one of each in the Fertilizer Furnace, and goes into both ammunition and breaching charges. One Gunpowder with iron makes 4 revolver or repeating-rifle rounds, or 2 shotgun shells or long-rifle rounds. Creepers drop at most one and chest loot keeps its gunpowder, enough for a casual player; most ammunition must depend on sulfur.
@@ -371,6 +386,7 @@ Sable is the vehicle physics backend. Controls stay simple and stable, without l
 
 **Open**
 - Combat: each gun's recipe and whether bullets pass through anything. Every combat number is a first value, to be tuned in play.
+- Firing out of a claim, judged in play: whether the smallest claim makes too cheap a gun tower beside a rival's gate or deposit, given that its stake is a week of upkeep and a won siege can buy it out; and how far each gun lets a fort command a river.
 - Breaching: the charge's recipe and sulfur cost, set against what masonry and steel cost the defender.
 - Keeping defences building-like when the owner may be away, judged in play once breaching is built: thickness and layers cost an attacker the same, and a strongroom inside a house costs no more than a free-standing box.
 - Arena forfeits, rankings, loadouts and wider betting.
